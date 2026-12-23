@@ -4,7 +4,7 @@ import { defaultPluginRoot } from "../helpers/helper-files.js";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import * as z from "zod/v4";
-import { recordFinalFindingUpdates } from "./finding-updates";
+import { recordSealedFindingUpdates } from "./finding-updates";
 import { canonicalManifestBytes } from "../contract-json";
 import { SealedContractError } from "../contract-values";
 import { isRecord } from "../record";
@@ -26,6 +26,7 @@ import {
   verifyManifestBinding,
   workbenchCompletionBinding,
   type CompletionScan,
+  type CompletionBinding,
 } from "./completion-binding";
 import { budgetDraft } from "./completion-budget";
 import {
@@ -63,7 +64,7 @@ import {
 import { failScanLocked } from "./scan-stop";
 import { collectScanUsage } from "./scan-usage";
 import { resolveScanId } from "./scan-thread";
-import { verifiedReviewUpdate } from "./scan-manifest";
+import { unlinkedFollowUp, verifiedReviewUpdate } from "./scan-manifest";
 import { scopeCount } from "./scope-count";
 import { transaction } from "./transaction";
 import {
@@ -276,7 +277,7 @@ export async function completeLocked(
     throw new SealedContractError(
       "scan-manifest.json: expected a file inside the scan directory.",
     );
-  const binding = {
+  const binding: CompletionBinding = {
     ...workbenchCompletionBinding(scan, time, pending?.manifest ?? manifest),
     ...(stop && { status: "failed" }),
   };
@@ -370,7 +371,11 @@ export async function completeLocked(
   // has to keep it alongside the selected checkpoint.
   let selection: Record<string, unknown> | undefined;
   if (!prepared.wasSealed) {
-    if (!external) selection = { deferred: prepared.coverage.deferred };
+    if (!external)
+      selection = {
+        deferred: prepared.coverage.deferred,
+        unlinkedFollowUp: unlinkedFollowUp(prepared.coverage),
+      };
     else if (run) selection = {};
   } else if (run && !stop) {
     selection = verifiedReviewUpdate(scan, "sha256:" + draftDigest);
@@ -573,7 +578,8 @@ export async function completeLocked(
     } else {
       const when = prepared.manifest.scan.completedAt;
       const total = indexScan(db, id, dir, prepared, when);
-      if (!stop) recordFinalFindingUpdates(db, scan, prepared, warnings);
+      if (!stop)
+        recordSealedFindingUpdates(db, scan, prepared, "final", warnings);
       db.prepare(
         `UPDATE scan_progress SET reportable_findings_count=?,phase_items_total=?,phase_items_completed=?,
         phase_progress_unit='report_artifacts',scope_file_count=COALESCE(?,scope_file_count),updated_at=? WHERE scan_id=?`,
