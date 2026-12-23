@@ -1445,9 +1445,10 @@ export class CodexSecurity {
       session.sessionConfig["approval_policy"] = "never";
       const { codex } = await this.#createSessionCodex(
         session,
-        { command: "validate" },
+        { command: "validate", signal },
         {
           CODEX_SECURITY_REPOSITORY: inputs.repository,
+          CODEX_SECURITY_STATE_DIR: inputs.stateDirectory,
           CODEX_SECURITY_PLUGIN_ROOT: runtime.plugin.pluginRoot,
           CODEX_SECURITY_SURFACE: this.#surface,
           ...(knowledgeBase === undefined
@@ -1641,9 +1642,10 @@ export class CodexSecurity {
       };
       const { codex } = await this.#createSessionCodex(
         session,
-        { command: "patch" },
+        { command: "patch", signal },
         {
           CODEX_SECURITY_REPOSITORY: repository,
+          CODEX_SECURITY_STATE_DIR: inputs.stateDirectory,
           CODEX_SECURITY_PLUGIN_ROOT: session.runtime.plugin.pluginRoot,
           CODEX_SECURITY_SURFACE: this.#surface,
         },
@@ -1742,6 +1744,8 @@ export class CodexSecurity {
           cost: estimateScanCost(model, turn.usage, pricingContext),
         };
       });
+      // Current-source map queries refresh after edits on demand; patch completion
+      // does not wait for an optional inventory or change the original scan.
       return {
         ...outcome,
         threadId: turn.threadId,
@@ -2074,7 +2078,7 @@ export class CodexSecurity {
       );
       const { codex } = await this.#createSessionCodex(
         session,
-        { command: "policy" },
+        { command: "policy", signal },
         {
           CODEX_SECURITY_REPOSITORY: target.repository,
           CODEX_SECURITY_PLUGIN_ROOT: runtime.plugin.pluginRoot,
@@ -3598,7 +3602,16 @@ export class CodexSecurity {
       const { codex, environment, codexOptions } =
         await this.#createSessionCodex(
           session,
-          { command: "scan", mode, launch, pluginReadRoot: stagedPluginRoot },
+          {
+            command: "scan",
+            mode,
+            launch,
+            pluginReadRoot: stagedPluginRoot,
+            semanticMapPaths:
+              normalized.kind === "paths" ? normalized.paths : ["."],
+            semanticMapExcludePaths: options.excludePaths,
+            signal,
+          },
           { ...runtimePaths, CODEX_SECURITY_LEAD_INDEX: undefined },
           options.auth,
           git,
@@ -5027,9 +5040,15 @@ export class CodexSecurity {
       launch,
       pluginReadRoot,
       dependencySources,
+      semanticMapPaths,
+      semanticMapExcludePaths,
+      signal,
     }: {
       pluginReadRoot?: string;
       dependencySources?: readonly string[];
+      semanticMapPaths?: string[];
+      semanticMapExcludePaths?: string[];
+      signal?: AbortSignal;
     } & (
       | {
           command: "scan";
@@ -5077,6 +5096,28 @@ export class CodexSecurity {
           ? undefined
           : await sdkNodeSearchPath(session.toolRoots),
     };
+    const repository = runtimePaths["CODEX_SECURITY_REPOSITORY"];
+    const semanticMap =
+      repository === undefined || (command === "scan" && mode === "deep")
+        ? undefined
+        : await (
+            await contractHelper()
+          ).prepareSemanticMapWorkflow({
+            pluginRoot: session.runtime.plugin.pluginRoot,
+            targetPath: repository,
+            stateDirectory:
+              launch?.stateDirectory ??
+              runtimePaths["CODEX_SECURITY_STATE_DIR"],
+            workflowId: launch?.scanId,
+            execution: "deferred",
+            paths: semanticMapPaths,
+            excludePaths: semanticMapExcludePaths,
+            environment: {
+              ...environmentWithGit(session.runtime.environment, git),
+              CODEX_HOME: session.runtime.codexHome,
+            },
+            signal,
+          });
     if (hosted !== undefined) {
       if (!launch)
         throw new CodexSecurityError(
@@ -5100,6 +5141,7 @@ export class CodexSecurity {
                 return id;
               },
               async runStreamed(prompt, { signal }) {
+                if (semanticMap) prompt += `\n\n${semanticMap.instructions}`;
                 const { severityRubric } = hosted.context;
                 const request = {
                   version: 2 as const,
@@ -5236,6 +5278,18 @@ export class CodexSecurity {
       "inference",
       method === "host",
     );
+    if (
+      semanticMap &&
+      (sdkCodexConfig["developer_instructions"] === undefined ||
+        typeof sdkCodexConfig["developer_instructions"] === "string")
+    ) {
+      sdkCodexConfig["developer_instructions"] = [
+        sdkCodexConfig["developer_instructions"],
+        semanticMap.instructions,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    }
     // Windows configures sandbox ACL access for named roots, including private sources.
     const sourceReadRoot =
       process.platform === "win32" && command === "scan"

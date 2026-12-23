@@ -22,6 +22,18 @@ export type ParsedFinding = Partial<Finding> &
 
 /** The SDK-facing parts of the bundled helpers. The plugin checks its exports against this interface. */
 export interface ContractHelpers {
+  prepareSemanticMapWorkflow(options: {
+    pluginRoot: string;
+    targetPath: string;
+    stateDirectory?: string;
+    workflowId?: string;
+    paths?: string[];
+    excludePaths?: string[];
+    maps?: string[];
+    signal?: AbortSignal;
+    environment?: NodeJS.ProcessEnv;
+    execution?: "background" | "deferred";
+  }): Promise<{ context: Record<string, unknown>; instructions: string }>;
   preserveProfilePaths(env: NodeJS.ProcessEnv): void;
   loadSealedContract(
     directory: string,

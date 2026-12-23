@@ -1,0 +1,748 @@
+diff --git a/tools/oracle/BINDINGS.md b/tools/oracle/BINDINGS.md
+new file mode 100644
+index 0000000..4273ecb
+--- /dev/null
++++ b/tools/oracle/BINDINGS.md
+@@ -0,0 +1,11 @@
++# Static declaration binding protocol, version 1
++
++Each existing oracle accepts optional `--bindings PATH`. It writes a JSON sidecar after successful analysis. Omitting the argument preserves the API TSV and other existing outputs. Go accepts the option before its package patterns; the other launchers accept it among their oracle options. `tools/oracle/bindings.json` declares the protocol capability. There is no dependency installation or target-code execution associated with this option.
++
++The sidecar has `schemaVersion: 1`, `language`, and `frames`. Python also reports source-anchor failures in `diagnostics` rather than guessing by line or name. Existing partial/error-file diagnostics remain relevant. A frame records backend, dispatch, receiver, call, arguments, target declaration (or null), and gaps. All source spans are zero-based UTF-8 byte ranges `[start,end)` relative to the selected source root. A parameter span denotes the written formal, including type syntax where available. Go grouped formals use each name's span; unnamed formals retain their slot and field span.
++
++The producer associates compiler symbols with source declarations in the analyzed project. It reuses the existing compiler result: Go packages/types, the TypeScript program/checker, the mypy build, javac Trees, or PHPStan reflection. Python joins mypy and source AST nodes only at exact source starts, disambiguating by ends. PHP indexes selected declarations by resolved canonical name and declaring file, requiring a unique declaration, and restores original named arguments before recording them. It does not import target files or Composer configuration.
++
++Consumers must capture source from the same immutable input, check span containment and hashes, scope both the call and target, and preserve explicit unsupported forms. Only exact positional actual/formal counts with static declaration dispatch, no receiver and no gaps qualify for complete associations. Zero actuals are complete only for a genuine zero-formal declaration. Empty variadic calls remain partial. Named, optional, defaulted, destructured, by-reference, variadic and spread forms are recorded without invented positional associations. Only free project functions and Java static project methods are supported as targets in this version. Other dispatch forms are unresolved.
++
++A static declaration association is not runtime callable identity, execution, reachability, dataflow, or an effective security control. Compiler diagnostics can invalidate associations; their presence keeps frames partial. Missing frames never prove absence of calls. AST traversal and source indexing are analysis only.
+diff --git a/tools/oracle/bindings.json b/tools/oracle/bindings.json
+new file mode 100644
+index 0000000..b2dcfa0
+--- /dev/null
++++ b/tools/oracle/bindings.json
+@@ -0,0 +1 @@
++{"schemaVersion":1,"languages":["go","javascript","python","java","php"]}
+diff --git a/tools/oracle/go/bindings.go b/tools/oracle/go/bindings.go
+new file mode 100644
+index 0000000..a10cfbe
+--- /dev/null
++++ b/tools/oracle/go/bindings.go
+@@ -0,0 +1,147 @@
++package main
++
++import (
++	"encoding/json"
++	"go/ast"
++	"go/token"
++	"go/types"
++	"golang.org/x/tools/go/packages"
++	"os"
++	"path/filepath"
++	"strings"
++)
++
++type Span struct {
++	File  string `json:"file"`
++	Start int    `json:"start"`
++	End   int    `json:"end"`
++}
++type Parameter struct {
++	Name   string `json:"name"`
++	Kind   string `json:"kind"`
++	Source Span   `json:"source"`
++}
++type Target struct {
++	Name       string      `json:"name"`
++	Source     Span        `json:"source"`
++	Parameters []Parameter `json:"parameters"`
++}
++type Argument struct {
++	Kind   string `json:"kind"`
++	Source Span   `json:"source"`
++}
++type Frame struct {
++	Language  string     `json:"language"`
++	Backend   string     `json:"backend"`
++	Dispatch  string     `json:"dispatch"`
++	Receiver  string     `json:"receiver"`
++	Call      Span       `json:"call"`
++	Arguments []Argument `json:"arguments"`
++	Target    *Target    `json:"target"`
++	Gaps      []string   `json:"gaps"`
++}
++
++func writeBindings(path, root string, pkgs []*packages.Package, errors bool) error {
++	targets := map[*types.Func]*Target{}
++	span := func(set *token.FileSet, n ast.Node) Span {
++		a, b := set.Position(n.Pos()), set.Position(n.End())
++		file, _ := filepath.Rel(root, a.Filename)
++		return Span{filepath.ToSlash(file), a.Offset, b.Offset}
++	}
++	for _, pkg := range pkgs {
++		for _, file := range pkg.Syntax {
++			if strings.HasSuffix(pkg.Fset.Position(file.Pos()).Filename, "_test.go") {
++				continue
++			}
++			for _, d := range file.Decls {
++				fn, ok := d.(*ast.FuncDecl)
++				if !ok || fn.Body == nil || fn.Recv != nil {
++					continue
++				}
++				obj, ok := pkg.TypesInfo.Defs[fn.Name].(*types.Func)
++				if !ok {
++					continue
++				}
++				params := []Parameter{}
++				for _, field := range fn.Type.Params.List {
++					kind := "positional"
++					if _, ok := field.Type.(*ast.Ellipsis); ok {
++						kind = "variadic"
++					}
++					if len(field.Names) == 0 {
++						if kind == "positional" {
++							kind = "unnamed"
++						}
++						params = append(params, Parameter{"", kind, span(pkg.Fset, field)})
++					}
++					for _, name := range field.Names {
++						params = append(params, Parameter{name.Name, kind, span(pkg.Fset, name)})
++					}
++				}
++				targets[obj] = &Target{obj.FullName(), span(pkg.Fset, fn), params}
++			}
++		}
++	}
++	frames := []Frame{}
++	for _, pkg := range pkgs {
++		for _, file := range pkg.Syntax {
++			if strings.HasSuffix(pkg.Fset.Position(file.Pos()).Filename, "_test.go") {
++				continue
++			}
++			ast.Inspect(file, func(n ast.Node) bool {
++				call, ok := n.(*ast.CallExpr)
++				if !ok {
++					return true
++				}
++				var obj types.Object
++				fun := call.Fun
++				switch f := fun.(type) {
++				case *ast.IndexExpr:
++					fun = f.X
++				case *ast.IndexListExpr:
++					fun = f.X
++				}
++				switch f := fun.(type) {
++				case *ast.Ident:
++					obj = pkg.TypesInfo.Uses[f]
++				case *ast.SelectorExpr:
++					obj = pkg.TypesInfo.Uses[f.Sel]
++				}
++				var target *Target
++				if fn, ok := obj.(*types.Func); ok {
++					target = targets[fn]
++				}
++				gaps := []string{}
++				if errors {
++					gaps = append(gaps, "compiler-diagnostics-present")
++				}
++				if target == nil {
++					gaps = append(gaps, "callee-is-not-a-direct-project-function-declaration")
++				}
++				args := []Argument{}
++				for i, arg := range call.Args {
++					kind := "positional"
++					if call.Ellipsis.IsValid() && i == len(call.Args)-1 {
++						kind = "spread"
++					}
++					args = append(args, Argument{kind, span(pkg.Fset, arg)})
++				}
++				dispatch, receiver := "unresolved", "unresolved"
++				if target != nil {
++					dispatch, receiver = "static-declaration", "none"
++				}
++				frames = append(frames, Frame{"go", "go-types-symbol", dispatch, receiver, span(pkg.Fset, call), args, target, gaps})
++				return true
++			})
++		}
++	}
++	data, err := json.Marshal(struct {
++		SchemaVersion int     `json:"schemaVersion"`
++		Language      string  `json:"language"`
++		Frames        []Frame `json:"frames"`
++	}{1, "go", frames})
++	if err != nil {
++		return err
++	}
++	return os.WriteFile(path, data, 0600)
++}
+diff --git a/tools/oracle/go/main.go b/tools/oracle/go/main.go
+index d674872..a2bf886 100644
+--- a/tools/oracle/go/main.go
++++ b/tools/oracle/go/main.go
+@@ -135,7 +135,13 @@ func main() {
+ 	root, _ := os.Getwd()
+ 	cfg := &packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedSyntax |
+ 		packages.NeedTypes | packages.NeedTypesInfo | packages.NeedImports | packages.NeedDeps}
+-	pkgs, err := packages.Load(cfg, os.Args[1:]...)
++	args := os.Args[1:]
++	bindings := ""
++	if len(args) >= 2 && args[0] == "--bindings" {
++		bindings = args[1]
++		args = args[2:]
++	}
++	pkgs, err := packages.Load(cfg, args...)
+ 	if err != nil {
+ 		fmt.Fprintln(os.Stderr, err)
+ 		os.Exit(1)
+@@ -162,6 +168,12 @@ func main() {
+ 		}
+ 	}
+ 	o.printFacts()
++	if bindings != "" {
++		if err := writeBindings(bindings, root, pkgs, nerr > 0); err != nil {
++			fmt.Fprintln(os.Stderr, err)
++			os.Exit(1)
++		}
++	}
+ }
+ 
+ func (o *out) file(info *types.Info, f *ast.File) {
+diff --git a/tools/oracle/java/JavaMap.java b/tools/oracle/java/JavaMap.java
+index a861baf..61e0288 100644
+--- a/tools/oracle/java/JavaMap.java
++++ b/tools/oracle/java/JavaMap.java
+@@ -325,7 +325,8 @@ public class JavaMap {
+     // ---- oracle mode ----------------------------------------------------------
+ 
+     static final class Oracle {
+-        Path root, list, jars, surface, spansOut, shapesOut;
++        Path root, list, jars, surface, spansOut, shapesOut, bindingsOut;
++        final List<Object> bindings = new ArrayList<>();
+         String classpath;
+         Trees trees;
+         Elements els;
+@@ -380,9 +381,9 @@ public class JavaMap {
+                 if (i + 1 >= args.length || a.put(args[i], args[i + 1]) != null) throw new IllegalArgumentException();
+             }
+             for (String k : a.keySet())
+-                if (!Set.of("--root", "--files", "--classpath", "--jars", "--surface", "--spans", "--shapes").contains(k))
++                if (!Set.of("--root", "--files", "--classpath", "--jars", "--surface", "--spans", "--shapes", "--bindings").contains(k))
+                     throw new IllegalArgumentException();
+-            if (a.size() != 7) throw new IllegalArgumentException();
++            if (a.size() - (a.containsKey("--bindings") ? 1 : 0) != 7) throw new IllegalArgumentException();
+             root = Path.of(a.get("--root"));
+             list = Path.of(a.get("--files"));
+             classpath = a.get("--classpath");
+@@ -390,6 +391,7 @@ public class JavaMap {
+             surface = Path.of(a.get("--surface"));
+             spansOut = Path.of(a.get("--spans"));
+             shapesOut = Path.of(a.get("--shapes"));
++            if (a.containsKey("--bindings")) bindingsOut = Path.of(a.get("--bindings"));
+         }
+ 
+         String run() throws Exception {
+@@ -432,6 +434,7 @@ public class JavaMap {
+             for (String l : shapes) sh.append(l).append('\n');
+             Files.writeString(tmp(spansOut), sp, StandardCharsets.UTF_8);
+             Files.writeString(tmp(shapesOut), sh, StandardCharsets.UTF_8);
++            if (bindingsOut != null) Files.writeString(tmp(bindingsOut), bindingJson(Map.of("schemaVersion",1,"language","java","frames",bindings)),StandardCharsets.UTF_8);
+         }
+ 
+         static Path tmp(Path out) { return Path.of(out + ".tmp"); }
+@@ -440,11 +443,13 @@ public class JavaMap {
+             if (spansOut == null) return;                        // --print-options writes none
+             Files.move(tmp(spansOut), spansOut, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+             Files.move(tmp(shapesOut), shapesOut, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
++            if (bindingsOut != null) Files.move(tmp(bindingsOut), bindingsOut, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+         }
+ 
+         // on any failure: no .tmp is left (a failed second rename can leave the spans file; the exit code reports it)
+         void discardSideFiles() {
+             if (spansOut == null) return;
++            if (bindingsOut != null) try { Files.deleteIfExists(tmp(bindingsOut)); } catch (IOException e) { }
+             for (Path p : List.of(tmp(spansOut), tmp(shapesOut)))
+                 try { Files.deleteIfExists(p); } catch (IOException e) { /* the exit code reports the run */ }
+         }
+@@ -585,6 +590,45 @@ public class JavaMap {
+                     "-Xmaxerrs", Integer.toString(Integer.MAX_VALUE), "-cp", cp);
+         }
+ 
++ static String bindingJson(Object value){
++  if(value==null)return "null";
++  if(value instanceof String s){StringBuilder b=new StringBuilder("\"");for(char c:s.toCharArray()){switch(c){case '"':b.append("\\\"");break;case '\\':b.append("\\\\");break;case '\n':b.append("\\n");break;case '\r':b.append("\\r");break;case '\t':b.append("\\t");break;default:if(c<32)b.append(String.format("\\u%04x",(int)c));else b.append(c);}}return b.append('"').toString();}
++  if(value instanceof Map<?,?> m){List<String> values=new ArrayList<>();for(var e:m.entrySet())values.add(bindingJson(e.getKey().toString())+":"+bindingJson(e.getValue()));return "{"+String.join(",",values)+"}";}
++  if(value instanceof Iterable<?> values){List<String> out=new ArrayList<>();for(var v:values)out.add(bindingJson(v));return "["+String.join(",",out)+"]";}
++  return value.toString();
++ }
++
++        Map<String,Object> bindingSpan(CompilationUnitTree cu,Tree node,Map<URI,String> selected) {
++            String file=selected.get(cu.getSourceFile().toUri());
++            long start=trees.getSourcePositions().getStartPosition(cu,node),end=trees.getSourcePositions().getEndPosition(cu,node);
++            if(file==null||start<0||end<=start) throw new IllegalStateException("No exact selected binding span");
++            try {
++                String source=cu.getSourceFile().getCharContent(false).toString();
++                return Map.of("file",file,"start",source.substring(0,(int)start).getBytes(StandardCharsets.UTF_8).length,"end",source.substring(0,(int)end).getBytes(StandardCharsets.UTF_8).length);
++            } catch(IOException e) {throw new java.io.UncheckedIOException(e);}
++        }
++        void collectBindings(CompilationUnitTree unit,Map<URI,String> selected) {
++            new TreePathScanner<Void,Void>() {
++                @Override public Void visitMethodInvocation(MethodInvocationTree call,Void ignored) {
++                    if(trees.getSourcePositions().getStartPosition(unit,call)<0||trees.getSourcePositions().getEndPosition(unit,call)<0)return super.visitMethodInvocation(call,ignored);
++                    var element=trees.getElement(getCurrentPath());Map<String,Object> target=null;List<String> gaps=new ArrayList<>();
++                    if(element instanceof ExecutableElement method&&method.getModifiers().contains(Modifier.STATIC)) {
++                        TreePath tp=trees.getPath(method);
++                        if(tp!=null&&tp.getLeaf() instanceof MethodTree declaration&&declaration.getBody()!=null&&selected.containsKey(tp.getCompilationUnit().getSourceFile().toUri())&&!errorLine.containsKey(tp.getCompilationUnit().getSourceFile().toUri())) {
++                            List<Object> parameters=new ArrayList<>();int index=0;
++                            for(var parameter:declaration.getParameters()){parameters.add(Map.of("name",parameter.getName().toString(),"kind",method.isVarArgs()&&index==declaration.getParameters().size()-1?"variadic":"positional","source",bindingSpan(tp.getCompilationUnit(),parameter,selected)));index++;}
++                            target=Map.of("name",method.getEnclosingElement()+"."+method.getSimpleName(),"source",bindingSpan(tp.getCompilationUnit(),declaration,selected),"parameters",parameters);
++                        }
++                    }
++                    if(target==null)gaps.add("callee-is-not-a-direct-project-static-method");
++                    if(errors>0)gaps.add("compiler-diagnostics-present");
++                    List<Object> arguments=new ArrayList<>();for(var arg:call.getArguments())arguments.add(Map.of("kind","positional","source",bindingSpan(unit,arg,selected)));
++                    Map<String,Object> frame=new LinkedHashMap<>();frame.put("language","java");frame.put("backend","javac-element");frame.put("dispatch",target!=null?"static-declaration":"unresolved");frame.put("receiver",target!=null?"none":"unresolved");frame.put("call",bindingSpan(unit,call,selected));frame.put("arguments",arguments);frame.put("target",target);frame.put("gaps",gaps);bindings.add(frame);
++                    return super.visitMethodInvocation(call,ignored);
++                }
++            }.scan(unit,null);
++        }
++
+         void analyze(List<String> rels, Path empty) throws Exception {
+             JavaCompiler c = ToolProvider.getSystemJavaCompiler();
+             // only the kind and position of a diagnostic are kept, never its text (C22)
+@@ -629,6 +673,7 @@ public class JavaMap {
+                     out.add("#count\terror-file\t" + rel + "\t" + err);
+                     continue;
+                 }
++                if (bindingsOut != null) collectBindings(cu, relOf);
+                 Scan s = new Scan(cu, rel);
+                 s.scan(cu, null);
+                 out.add("#file\t-\t" + rel + "\t1");
+diff --git a/tools/oracle/javascript/jsmap.js b/tools/oracle/javascript/jsmap.js
+index 94bea32..dbafcbd 100644
+--- a/tools/oracle/javascript/jsmap.js
++++ b/tools/oracle/javascript/jsmap.js
+@@ -349,6 +349,82 @@ function readList(file, root) {
+ 
+ // the oracle's arguments: parseArgs's, with `--surface` given once or twice (the Node
+ // surface and the Express one, express-map C67) -> {args, surfaces}
++function bindingFrames(ts, program, checker, roots, realOf, root) {
++  function span(node) {
++    const source = node.getSourceFile(),
++      text = source.text;
++    return {
++      file: path.relative(root, source.fileName).split(path.sep).join('/'),
++      start: Buffer.byteLength(text.slice(0, node.getStart(source))),
++      end: Buffer.byteLength(text.slice(0, node.end)),
++    };
++  }
++  const frames = [];
++  const hasDiagnostics =
++    program.getSyntacticDiagnostics().length +
++      program.getSemanticDiagnostics().length >
++    0;
++  for (const source of program.getSourceFiles()) {
++    if (!roots.has(realOf(source.fileName))) continue;
++    function visit(node) {
++      if (ts.isCallExpression(node)) {
++        let symbol = checker.getSymbolAtLocation(
++          ts.isPropertyAccessExpression(node.expression)
++            ? node.expression.name
++            : node.expression
++        );
++        if (symbol?.flags & ts.SymbolFlags.Alias)
++          symbol = checker.getAliasedSymbol(symbol);
++        const declaration = symbol?.valueDeclaration;
++        let target = null,
++          gaps = hasDiagnostics ? ['compiler-diagnostics-present'] : [];
++        if (
++          declaration &&
++          ts.isFunctionDeclaration(declaration) &&
++          declaration.body &&
++          roots.has(realOf(declaration.getSourceFile().fileName))
++        ) {
++          target = {
++            name: declaration.name?.text ?? '',
++            source: span(declaration),
++            parameters: declaration.parameters.map((param) => ({
++              name: param.name.getText(),
++              kind: param.dotDotDotToken
++                ? 'variadic'
++                : param.initializer
++                  ? 'defaulted'
++                  : param.questionToken
++                    ? 'optional'
++                    : ts.isIdentifier(param.name)
++                      ? 'positional'
++                      : 'destructured',
++              source: span(param),
++            })),
++          };
++        } else gaps.push('callee-is-not-a-direct-project-function-declaration');
++        const arguments_ = node.arguments.map((arg) => ({
++          kind: ts.isSpreadElement(arg) ? 'spread' : 'positional',
++          source: span(arg),
++        }));
++        frames.push({
++          language: 'javascript',
++          backend: 'typescript-symbol',
++          dispatch: target ? 'static-declaration' : 'unresolved',
++          receiver: target ? 'none' : 'unresolved',
++          call: span(node),
++          arguments: arguments_,
++          target,
++          gaps,
++        });
++      }
++      ts.forEachChild(node, visit);
++    }
++    if (!program.getSyntacticDiagnostics(source).length) visit(source);
++  }
++
++  return frames;
++}
++
+ function oracleArgs(argv) {
+   const surfaces = [];
+   const rest = [];
+@@ -358,7 +434,7 @@ function oracleArgs(argv) {
+       surfaces.push(argv[i + 1]);
+     } else rest.push(...argv.slice(i, i + 2));
+   }
+-  const a = parseArgs(rest, ['--tool', '--root', '--files', '--deps', '--paths', '--express'], ['--tool', '--root', '--files', '--deps']);
++  const a = parseArgs(rest, ['--tool', '--root', '--files', '--deps', '--paths', '--express', '--bindings'], ['--tool', '--root', '--files', '--deps']);
+   if (!surfaces.length) throw new Refused(2, 'usage: --surface is required');
+   if ('--express' in a && !Object.hasOwn(EXPRESS_SETS, a['--express'])) throw new Refused(2, 'usage: --express is one of 4, 5');
+   return { a, surfaces };
+@@ -669,6 +745,7 @@ function oracle(argv) {
+   const errorFiles = new Set(counts.filter((c) => c[0] === 'error-file').map((c) => c[1]));
+   const unresolvedLines = [...unresolved].filter(([file]) => !errorFiles.has(file)).flatMap(([, lines]) => [...lines]);
+   const body = [...out, ...unresolvedLines, ...counts.map((c) => `#count\t${c[0]}\t${c[1]}\t${c[2]}`)].sort();
++  if (a['--bindings']) fs.writeFileSync(a['--bindings'], JSON.stringify({schemaVersion: 1, language: 'javascript', frames: bindingFrames(ts, program, checker, roots, realOf, root)}));
+   const typesVersion = JSON.parse(fs.readFileSync(path.join(tool.typesNode, 'package.json'), 'utf8')).version;
+   const expressTypings = ex ? [`#typings\texpress${ex.major} ${ex.digest}\t-\t0`] : [];
+   return [`#node\t${process.version}\t-\t0`, `#typings\t${ts.version}/${typesVersion}\t-\t0`, ...expressTypings, ...body].join('\n') + '\n';
+diff --git a/tools/oracle/php/launch.py b/tools/oracle/php/launch.py
+index dce8f4d..19e9cad 100644
+--- a/tools/oracle/php/launch.py
++++ b/tools/oracle/php/launch.py
+@@ -431,7 +431,7 @@ def oracle(a, pins, root, rels, scan_dirs):
+             shutil.copy(HERE / t, ext / t)
+         shutil.copy(a.surface, ext / "surface.txt")
+         nonce = secrets.token_hex(16)              # C75 (3): only lines with it are the extension's
+-        (ext / "run.json").write_text(json.dumps({"root": root, "phar": phar, "nonce": nonce}))
++        (ext / "run.json").write_text(json.dumps({"root": root, "phar": phar, "nonce": nonce, "files": rels, "bindings": bool(a.bindings)}))
+         if a.probe:
+             shutil.copy(a.probe, ext / "probe.php")
+         neon(run, files, scan_dirs)
+@@ -462,6 +462,15 @@ def oracle(a, pins, root, rels, scan_dirs):
+         rows += [["#count", "error-file", r, "1"] for r in rels if r not in seen]
+         header = f"#phpstan\t{pins['phar-sha256']}\t{pins['stubs-commit']}\t0"
+         publish(a.out, assemble(header, rows + json_rows).encode("utf-8"))
++        if a.bindings:
++            stream = run / "bindings.jsonl"
++            frames = [json.loads(line) for line in stream.read_text().splitlines()] if stream.exists() else []
++            # Rule/internal diagnostics can invalidate PHPStan's reflection decision.
++            if json_rows:
++                for frame in frames: frame['gaps'].append('compiler-diagnostics-present')
++            diagnostics_file = run / "bindings-diagnostics.jsonl"
++            diagnostics = [json.loads(line) for line in diagnostics_file.read_text().splitlines()] if diagnostics_file.exists() else []
++            publish(a.bindings, json.dumps({"schemaVersion":1,"language":"php","frames":frames,"diagnostics":diagnostics}).encode())
+     finally:
+         shutil.rmtree(run, ignore_errors=True)
+ 
+@@ -482,12 +491,13 @@ def main(argv=None):
+     o.add_argument("--scan-dirs")
+     o.add_argument("--surface", required=True)
+     o.add_argument("--probe")
++    o.add_argument("--bindings", help="write versioned static declaration bindings to JSON")
+     o.add_argument("--seconds", type=float, default=1800)
+     a = ap.parse_args(argv)
+     try:
+         paths = [a.php, a.phar, a.lock] + ([a.out] if a.cmd != "check" else [])
+         if a.cmd == "oracle":
+-            paths += [a.root, a.files, a.surface] + [x for x in (a.scan_dirs, a.probe) if x]
++            paths += [a.root, a.files, a.surface] + [x for x in (a.scan_dirs, a.probe, a.bindings) if x]
+         refuse_environment(paths, a.phar)
+         if a.cmd == "oracle":
+             root = os.path.realpath(a.root)
+diff --git a/tools/oracle/php/src/Bindings.php b/tools/oracle/php/src/Bindings.php
+new file mode 100644
+index 0000000..a557edc
+--- /dev/null
++++ b/tools/oracle/php/src/Bindings.php
+@@ -0,0 +1,68 @@
++<?php
++declare(strict_types=1);
++
++namespace PhpMapOracle;
++
++use PhpParser\Node;
++use PhpParser\Node\Expr;
++use PhpParser\Node\Stmt;
++use PHPStan\Analyser\Scope;
++use PHPStan\Analyser\ArgumentsNormalizer;
++use PHPStan\Reflection\ReflectionProvider;
++
++// Source indexing only; PHPStan supplies the selected function reflection.
++final class Bindings {
++    private array $definitions = [];
++    private array $files = [];
++    private string $root;
++    public function __construct(private ReflectionProvider $reflection) {
++        $input = json_decode(file_get_contents(dirname(__DIR__) . '/run.json'), true, flags: JSON_THROW_ON_ERROR);
++        $this->root = $input['root'];
++        $parser = (new \PhpParser\ParserFactory())->createForNewestSupportedVersion();
++        foreach ($input['files'] as $file) {
++            $path = $this->root . '/' . $file;
++            $this->files[$path] = $file;
++            try {
++                $nodes = $parser->parse(file_get_contents($path));
++            } catch (\PhpParser\Error $error) {
++                file_put_contents(dirname(__DIR__,2) . '/bindings-diagnostics.jsonl', json_encode($file . ': ' . $error->getMessage(),JSON_THROW_ON_ERROR) . "\n", FILE_APPEND);
++                continue;
++            }
++            $traverser = new \PhpParser\NodeTraverser();
++            $traverser->addVisitor(new \PhpParser\NodeVisitor\NameResolver());
++            $nodes = $traverser->traverse($nodes);
++            $finder = new \PhpParser\NodeFinder();
++            foreach ($finder->findInstanceOf($nodes, Stmt\Function_::class) as $fn) {
++                $name = $fn->namespacedName->toString();
++                $parameters = [];
++                foreach ($fn->params as $param) {
++                    $parameters[] = ['name'=>$param->var->name,'kind'=>$param->variadic?'variadic':($param->default !== null?'defaulted':($param->byRef?'by-reference':'positional')),'source'=>$this->span($file,$param)];
++                }
++                $this->definitions[strtolower($name)][] = ['name'=>$name,'source'=>$this->span($file,$fn),'parameters'=>$parameters];
++            }
++        }
++    }
++    private function span(string $file,Node $node): array {
++        return ['file'=>$file,'start'=>$node->getStartFilePos(),'end'=>$node->getEndFilePos()+1];
++    }
++    public function getNodeType(): string { return Node::class; }
++    public function processNode(Node $node,Scope $scope): array {
++        if ($node instanceof Expr\FuncCall && $node->isFirstClassCallable()) return [];
++        if (!$node instanceof Expr\FuncCall || !isset($this->files[$scope->getFile()])) return [];
++        $file = $this->files[$scope->getFile()];
++        $target = null;
++        if ($node->name instanceof Node\Name && $this->reflection->hasFunction($node->name,$scope)) {
++            $fn = $this->reflection->getFunction($node->name,$scope);
++            $choices = $this->definitions[strtolower($fn->getName())] ?? [];
++            if (count($choices)===1 && isset($this->files[(string)$fn->getFileName()]) && $choices[0]['source']['file']===$this->files[(string)$fn->getFileName()]) $target=$choices[0];
++        }
++        $args = [];
++        foreach ($node->getArgs() as $arg) {
++            $arg = $arg->getAttribute(ArgumentsNormalizer::ORIGINAL_ARG_ATTRIBUTE) ?? $arg;
++            $args[] = ['kind'=>$arg->unpack?'spread':($arg->name!==null?'named':'positional'),'name'=>$arg->name?->toString(),'source'=>$this->span($file,$arg->value)];
++        }
++        $frame = ['language'=>'php','backend'=>'phpstan-function-reflection','dispatch'=>$target!==null?'static-declaration':'unresolved','receiver'=>$target!==null?'none':'unresolved','call'=>$this->span($file,$node),'arguments'=>$args,'target'=>$target,'gaps'=>$target===null?['callee-is-not-a-direct-project-function-declaration']:[]];
++        file_put_contents(dirname(__DIR__,2) . '/bindings.jsonl', json_encode($frame,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND);
++        return [];
++    }
++}
+diff --git a/tools/oracle/php/src/SiteRule.php b/tools/oracle/php/src/SiteRule.php
+index 44495e7..2df5141 100644
+--- a/tools/oracle/php/src/SiteRule.php
++++ b/tools/oracle/php/src/SiteRule.php
+@@ -38,10 +38,16 @@ final class SiteRule implements Rule
+     private const CALLBACKS = ['call_user_func', 'call_user_func_array'];
+ 
+     private Oracle $o;
++    private ?Bindings $bindings = null;
+ 
+     public function __construct(private ReflectionProvider $rp)
+     {
+         $this->o = Oracle::get();
++        $run = json_decode(file_get_contents(dirname(__DIR__) . '/run.json'),true,flags: JSON_THROW_ON_ERROR);
++        if ($run['bindings'] ?? false) {
++            require_once __DIR__ . '/Bindings.php';
++            $this->bindings = new Bindings($rp);
++        }
+     }
+ 
+     public function getNodeType(): string
+@@ -52,6 +58,7 @@ final class SiteRule implements Rule
+     public function processNode(Node $node, Scope $scope): array
+     {
+         $file = $scope->getFile();
++        if (!$scope->isInTrait()) $this->bindings?->processNode($node,$scope);
+         if ($node instanceof InTraitNode) {
+             // emitted with the trait's parsed node just before its statements are traversed: the
+             // write marks Syntax::file sets on the trait's file may not exist yet, or on other objects
+diff --git a/tools/oracle/python/bindings.py b/tools/oracle/python/bindings.py
+new file mode 100644
+index 0000000..06c6dee
+--- /dev/null
++++ b/tools/oracle/python/bindings.py
+@@ -0,0 +1,117 @@
++"""Optional v1 bindings from the existing mypy build; no target execution."""
++import ast
++
++from mypy.nodes import FUNC_NO_INFO
++from mypy.traverser import TraverserVisitor
++
++
++def collect(result, group, diagnostics):
++    starts, function_index, call_index = {}, {}, {}
++    for mod, (file, source) in group.items():
++        with open(source.path, encoding="utf-8", newline="") as handle:
++            text = handle.read()
++        starts[file] = [0] + [n + 1 for n, byte in enumerate(text.encode()) if byte == 10]
++        functions, calls = {}, {}
++        for node in ast.walk(ast.parse(text, filename=file)):
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Call)):
++                offset = starts[file][node.lineno - 1] + node.col_offset
++                index = calls if isinstance(node, ast.Call) else functions
++                index.setdefault(offset, []).append(node)
++        function_index[file], call_index[file] = functions, calls
++
++    def span(file, node):
++        return {
++            "file": file,
++            "start": starts[file][node.lineno - 1] + node.col_offset,
++            "end": starts[file][node.end_lineno - 1] + node.end_col_offset,
++        }
++
++    def source_node(file, node, index):
++        if node.line < 1 or node.line > len(starts[file]) or node.column < 0:
++            raise RuntimeError(f"No exact source anchor at {file}:{node.line}:{node.column}")
++        offset = starts[file][node.line - 1] + node.column
++        choices = index[file].get(offset, [])
++        if (len(choices) > 1 and node.end_line is not None
++                and 0 < node.end_line <= len(starts[file]) and node.end_column is not None):
++            end = starts[file][node.end_line - 1] + node.end_column
++            choices = [choice for choice in choices if span(file, choice)["end"] == end]
++        if len(choices) != 1:
++            raise RuntimeError(f"No unique exact source anchor at {file}:{node.line}:{node.column}")
++        return choices[0]
++
++    def parameters(file, function):
++        out = []
++        positional = function.args.posonlyargs + function.args.args
++        for index, arg in enumerate(positional):
++            kind = "defaulted" if index >= len(positional) - len(function.args.defaults) else "positional"
++            out.append({"name": arg.arg, "kind": kind, "source": span(file, arg)})
++        if function.args.vararg:
++            arg = function.args.vararg
++            out.append({"name": arg.arg, "kind": "variadic", "source": span(file, arg)})
++        for arg in function.args.kwonlyargs:
++            out.append({"name": arg.arg, "kind": "keyword-only", "source": span(file, arg)})
++        if function.args.kwarg:
++            arg = function.args.kwarg
++            out.append({"name": arg.arg, "kind": "variadic", "source": span(file, arg)})
++        return out
++
++    definitions, frames = {}, []
++
++    class Definitions(TraverserVisitor):
++        def __init__(self, file):
++            self.file = file
++
++        def visit_func_def(self, node):
++            if node.info is FUNC_NO_INFO:
++                try:
++                    source = source_node(self.file, node, function_index)
++                except RuntimeError as error:
++                    diagnostics.append(str(error))
++                else:
++                    definitions[node] = {
++                        "name": node.fullname,
++                        "source": span(self.file, source),
++                        "parameters": parameters(self.file, source),
++                    }
++            super().visit_func_def(node)
++
++    for mod, (file, _) in group.items():
++        result.files[mod].accept(Definitions(file))
++
++    class Calls(TraverserVisitor):
++        def __init__(self, file):
++            self.file = file
++
++        def visit_call_expr(self, node):
++            try:
++                original = source_node(self.file, node, call_index)
++            except RuntimeError as error:
++                diagnostics.append(str(error))
++                super().visit_call_expr(node)
++                return
++            target = definitions.get(getattr(node.callee, "node", None))
++            args = [
++                {"kind": "spread" if isinstance(arg, ast.Starred) else "positional",
++                 "source": span(self.file, arg)}
++                for arg in original.args
++            ]
++            args += [
++                {"kind": "named" if keyword.arg is not None else "spread",
++                 "name": keyword.arg, "source": span(self.file, keyword.value)}
++                for keyword in original.keywords
++            ]
++            gaps = ["compiler-diagnostics-present"] if result.errors else []
++            if target is None:
++                gaps.append("callee-is-not-a-direct-project-function-declaration")
++            frames.append({
++                "language": "python", "backend": "mypy-symbol-and-source-ast",
++                "dispatch": "static-declaration" if target else "unresolved",
++                "receiver": "none" if target else "unresolved",
++                "call": span(self.file, original), "arguments": args,
++                "target": target, "gaps": gaps,
++            })
++            super().visit_call_expr(node)
++
++    for mod, (file, _) in group.items():
++        result.files[mod].accept(Calls(file))
++    return frames
+diff --git a/tools/oracle/python/oracle.py b/tools/oracle/python/oracle.py
+index ed1d232..ed9e75d 100644
+--- a/tools/oracle/python/oracle.py
++++ b/tools/oracle/python/oracle.py
+@@ -87,7 +87,7 @@ after realpath, or no file type-checked at all. Exit 1: a
+ blocking error in a module mypy followed but was not listed (a malformed stub
+ in the corpus), or a mypy internal error.
+ """
+-import argparse, ast, collections, os, re, sys
++import argparse, ast, collections, os, re, sys, json
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import resolve  # noqa: E402
+@@ -484,6 +484,7 @@ def main():
+     ap.add_argument("--platform", required=True, choices=resolve.PLATFORMS)
+     ap.add_argument("--receiver-forms", metavar="TSV",
+                     help="also write each member site's receiver form to TSV (feasibility, C47)")
++    ap.add_argument("--bindings", help="write versioned static declaration bindings to JSON")
+     a = ap.parse_args()
+     try:
+         with open(a.files, encoding="utf-8") as fh:
+@@ -519,8 +520,13 @@ def main():
+         group[mod] = (rel, BuildSource(os.path.realpath(os.path.join(a.root, rel)), mod,
+                                        base_dir=os.path.realpath(base)))
+     out, forms = set(), set() if a.receiver_forms else None
++    bindings = [] if a.bindings else None
++    binding_diagnostics = []
+     for group in groups:
+-        out |= check(group, a.platform, forms)
++        out |= check(group, a.platform, forms, bindings, binding_diagnostics)
++    if bindings is not None:
++        with open(a.bindings, "w", encoding="utf-8") as fh:
++            json.dump({"schemaVersion": 1, "language": "python", "frames": bindings, "diagnostics": binding_diagnostics}, fh)
+     if not any(row[0] == "#file" for row in out):
+         fail(2, f"no file was type-checked ({len(rels)} listed, every one unchecked)")
+     if forms is not None:
+@@ -530,7 +536,7 @@ def main():
+         print("\t".join(map(str, row)))
+ 
+ 
+-def check(group, platform, forms=None):
++def check(group, platform, forms=None, bindings=None, binding_diagnostics=None):
+     """Build one group of sources with unique module names -> its output rows;
+     adds its --receiver-forms rows to `forms` when that is a set"""
+     out, rel_of = set(), {mod: rel for mod, (rel, _) in group.items()}
+@@ -549,6 +555,9 @@ def check(group, platform, forms=None):
+         except RuntimeError as e:             # mypy crashed: no partial output
+             fail(1, str(e))
+     if res is not None:
++        if bindings is not None:
++            from bindings import collect
++            bindings.extend(collect(res, {m: group[m] for m in rel_of}, binding_diagnostics))
+         resolver = resolve.Resolver(res.files)
+         guards, versions = Guards(resolver), resolve.read_versions()
+         paths = {src.module: src.path for src in sources}

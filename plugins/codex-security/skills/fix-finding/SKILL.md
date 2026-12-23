@@ -5,6 +5,8 @@ description: Use only when the user explicitly asks to fix and verify a validate
 
 # Fix Finding
 
+For structural source context, use [Semantic source inventory](../../references/semantic-maps.md) within the authorized target and scope. Check freshness after edits and preserve the workflow’s existing evidence criteria.
+
 Before choosing paths or saving retained output, read `../../references/artifact-storage.md` and follow its storage policy.
 
 If your reader opens one skill at a time, use `$codex-security:security-references` for plugin files outside this skill.

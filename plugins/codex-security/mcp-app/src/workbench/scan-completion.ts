@@ -1,4 +1,6 @@
 import { hash } from "node:crypto";
+import { semanticMapReportContext } from "../semantic-maps/workflow.js";
+import { defaultPluginRoot } from "../helpers/helper-files.js";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import * as z from "zod/v4";
@@ -320,6 +322,12 @@ export async function completeLocked(
       ...(!completed
         ? {
             completionBinding: binding,
+            semanticMapContext: await semanticMapReportContext(
+              defaultPluginRoot(),
+              state,
+              id,
+              String(scan.target_path),
+            ),
             findingScope,
             recoverUnsealed: scan.mode !== "deep",
             requireDependencyChainReview: !!scan.include_dependencies && !stop,

@@ -13,9 +13,13 @@ Read `../../references/artifact-storage.md` before saving output and `../../refe
 
 ## Review the assigned source
 
+Use [Semantic source inventory](../../references/semantic-maps.md) when supplied or when structured POIs help select review targets. Begin source orientation while preparation runs; check readiness at a useful review checkpoint. When ready, use the file-level source/sink/control facets and threat model to select unanswered security questions in scope. First query the kind and file with `view: "navigation"` and `includeControls: true`; copy an exact returned function into a full query for selected evidence. Keep map queries separate from large source-output commands. For a selected JS/TS function, inspect the full query's captured `source` body when supplied before rereading the same span. For authorization or route reachability questions, use `kind: "routes"` navigation to select a registration or lookup the selected handler by its exact returned file/function. Inspect the full route registration and ordered callback sources, retaining unresolved references; selected full function queries also supply captured route context. Then inspect callers, middleware and any missing source context to test whether a recorded check protects the relevant operation, value and path. Retain the question and its source-backed disposition on the existing review surface; carry the inventory, lead and query receipt IDs through handoff. Mapping is optional; pending preparation and unsupported code still need ordinary source review. Keep a deliberately independent baseline reviewer blind to map-selected leads.
+
 Use the caller's inventory, authorized scope, and candidate output contract. For a standalone diff discovery request without a supplied inventory, follow the [standalone diff worklist](../security-scan/references/scan-artifacts-and-ledger.md) for changed files, receipts and the discovery report. For a standalone repository request, review the requested scope directly and return candidates with coverage limitations.
 
 For a diff, inspect the actual changed behavior, including deleted files at the baseline revision. Follow supporting code far enough to understand the affected boundary; expand to sibling callers when a changed shared control affects them. Do not broaden into an unrelated repository audit.
+
+For Go with a configured oracle, use `kind: "calls"` to inspect static declaration references and captured `callSources`; selected full function queries also attach `callContexts`. Check per-language compiler coverage, unresolved addresses and offline dependency gaps. These references can omit dynamic calls and include nested-closure references, so validate actual execution and controls in source.
 
 ## Evidence Criteria
 
@@ -45,3 +49,11 @@ For each candidate, retain:
 - For diff findings, `relevant_lines` only where relevant buggy behavior overlaps the diff.
 
 Finish when assigned source review and concrete follow-ups are accounted for. Record unfinished review honestly. If no plausible candidates remain, return that result with the actual reviewed scope and limitations.
+
+When Python compiler coverage reports resolved API uses, inspect `kind: "resolutions"` on the semantic-map query tool for relevant files or selected functions. Preserve call/write/ref/value forms and review captured lines and candidate function bodies; catalog labels and structural candidates do not prove execution, dataflow or a vulnerability.
+
+When Java compiler coverage is available, use `kind: "resolutions"` to inspect JDK API identities and original call/ref/write forms. Review captured lines, structural function candidates and available shapes; a method reference is not a call and line-level shapes are not exact call sites. Treat suppression contexts as unverified annotation syntax, including when retained from error files. Inspect compiler.java gaps and resolutionAvailability before using absent rows as evidence.
+
+Use the same source, control, scope and freshness review standards across Go, JS/TS, Python, Java and PHP. Inspect per-language coverage and the available relationship contracts rather than assuming equivalent features or recall. PHP resolution rows retain call/ref/write and literal include-operand syntax; typed facts feed scoped overlays. Markers do not establish safety, and omitted first-class callable forms remain gaps. Shared integration changes must retain evidence and existing capabilities for all five families.
+
+Use `kind: "resolutions"` consistently across Go, JS/TS, Python, Java and PHP when compiler facts are available. Preserve original forms, including Go ref and JS/TS read/new/event. Inspect captured source and catalog-label semantics before treating an API use as an operation. Check per-family availability and gaps; source context can exist without POIs, and older inventories do not gain facts retroactively. Keep Go call edges and Express routes distinct from API identities.

@@ -40,6 +40,9 @@ test("advertises the packaged Standard worker tool contract", async () => {
     };
     expect(tools.map((tool) => tool.name)).toEqual([
       "record_codex_security_scan_draft",
+      "get_codex_security_semantic_map_status",
+      "build_codex_security_semantic_map",
+      "query_codex_security_semantic_map",
     ]);
     for (const tool of tools)
       expect(`mcp__cs_artifacts__${tool.name}`.length).toBeLessThanOrEqual(64);

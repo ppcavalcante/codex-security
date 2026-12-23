@@ -14,6 +14,7 @@ Choose a suite by what you want to measure in [`cs validate`](../sdk/typescript/
 
 ## Other evaluations
 
+- [Semantic-map investigation depth](semantic-map-depth/README.md) provides balanced source/control questions for five language families, with separate classification, citation and semantic-adjudication measurements.
 - [Lead scans](lead-scan/README.md) compare Standard and SARIF-only review on two applications using the same dependency.
 - [Chain findings](chain-findings/README.md) checks whether a leaked token lets a customer perform a protected action in one service and why the same token fails in another.
 - [Finding chains](finding-chains/README.md) compares Standard scans on a cross-team disclosure and two controls that each repair one required link.

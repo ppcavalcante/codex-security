@@ -297,25 +297,29 @@ export const surfaceDispositionSchema = z.enum([
   "needs_follow_up",
 ]);
 
-const surface = z.looseObject({
-  id: z.string().regex(new RegExp("^[a-z0-9][a-z0-9._/-]*$")).optional(),
-  label: nonEmptyText.describe(
-    "The meaningful name of the reviewed security surface.",
-  ),
-  disposition: surfaceDispositionSchema.describe(
-    "The evidence-supported review result for this surface.",
-  ),
-  receiptRefs: z
-    .array(
-      pattern(
-        z.string().min(1),
-        "^(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)artifacts/.+$",
-      ),
-    )
-    .optional(),
-  riskArea: nonEmptyText.optional(),
-  notes: nonEmptyText.optional(),
-});
+const surface = z
+  .looseObject({
+    id: z.string().regex(new RegExp("^[a-z0-9][a-z0-9._/-]*$")).optional(),
+    label: nonEmptyText.describe(
+      "The meaningful name of the reviewed security surface.",
+    ),
+    disposition: surfaceDispositionSchema.describe(
+      "The evidence-supported review result for this surface.",
+    ),
+    receiptRefs: z
+      .array(
+        pattern(
+          z.string().min(1),
+          "^(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)artifacts/.+$",
+        ),
+      )
+      .optional(),
+    riskArea: nonEmptyText.optional(),
+    notes: nonEmptyText.optional(),
+  })
+  .describe(
+    "A reviewed surface. Optional semanticMap tracking retains inventoryId, leadId, queryIds, evidence, controls, and findingRuleIds as reviewer-declared data; see references/semantic-maps.md.",
+  );
 
 const reviewState = z.looseObject({
   documentType: z.never().optional(),

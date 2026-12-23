@@ -73,6 +73,10 @@ export interface CodexSdkWorkerModelSettings {
   reasoningEffort?: string;
   serviceTier?: string;
   deepScanConfig?: DeepScanConfig;
+  semanticMapInstructions?: (
+    signal: AbortSignal,
+    environment: NodeJS.ProcessEnv,
+  ) => Promise<string>;
   artifactContext?: CodexSdkWorkerArtifactContext;
   parentSandbox?: DeepWorkerParentSandbox;
   parentTurn?: DeepScanParentTurn;
@@ -118,6 +122,7 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
   private watchRefusal = false;
   readParentRefusal?: () => Promise<string | undefined>;
   private pluginVersion?: Promise<string | undefined>;
+  private semanticMapPreparation?: Promise<string>;
 
   constructor(
     private readonly modelSettings: CodexSdkWorkerModelSettings = {},
@@ -473,7 +478,8 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
       const verifyExecutable = () =>
         verifyBoundCodexExecutable(executable, request.signal);
       const artifactServer =
-        discovery && this.compactArtifactServer(discovery, includePathsFile);
+        discovery &&
+        this.compactArtifactServer(discovery, childEnv, includePathsFile);
       const { useOpenAiApiKey, mcpServerNames, writerUnavailable } =
         await preflightDeepScanWorkerPermissionProfile({
           ...preflightOptions,
@@ -555,10 +561,15 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
         ? (discovery.continuationPrompt ?? prompt)
         : prompt;
       const pluginRoot = this.modelSettings.artifactContext?.pluginRoot;
-      const input =
+      let input =
         discovery && pluginRoot
           ? `${workerPrompt}\n\nFor a Codex Security skill invoked by the assigned workflow, remove any codex-security: prefix from its name and read <skill-name>/SKILL.md beneath ${JSON.stringify(join(pluginRoot, "skills"))}. Follow that file and resolve its relative references from its directory. Give delegated workers the same readable skill paths. Load only skills required by the assigned workflow; this does not expand the worker's assigned role.`
           : workerPrompt;
+      if (discovery && this.modelSettings.semanticMapInstructions) {
+        const instructions = await (this.semanticMapPreparation ??=
+          this.modelSettings.semanticMapInstructions(request.signal, childEnv));
+        input += `\n\n${instructions}`;
+      }
       const controller = new AbortController();
       const forwardAbort = () => controller.abort(request.signal.reason);
       if (request.signal.aborted) {
@@ -693,6 +704,7 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
 
   private compactArtifactServer(
     request: CodexWorkerRequest,
+    environment: NodeJS.ProcessEnv,
     includePathsFile?: string,
   ) {
     const scan = this.modelSettings.artifactContext;
@@ -704,6 +716,16 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
         "Deep Scan worker has no coordinator-bound artifact context.",
       );
     }
+    const codexHome = environmentVariable(
+      environment,
+      "CODEX_HOME",
+      process.platform,
+    );
+    const stateDirectory = environmentVariable(
+      environment,
+      "CODEX_SECURITY_STATE_DIR",
+      process.platform,
+    );
     return {
       // Keep every qualified worker tool within Codex's existing name limit.
       cs_artifacts: {
@@ -714,11 +736,26 @@ export class CodexSdkWorkerExecutor implements CodexWorkerExecutor {
           "--stdio",
         ],
         env: {
+          ...Object.fromEntries(
+            ["GOOS", "GOARCH"].flatMap((name) => {
+              const value = environmentVariable(
+                environment,
+                name,
+                process.platform,
+              );
+              return value === undefined ? [] : [[name, value]];
+            }),
+          ),
           CODEX_SECURITY_ARTIFACT_ROOT: assigned.root,
           CODEX_SECURITY_REPO_ROOT: scan.repoRoot,
           CODEX_SECURITY_ARTIFACT_LAYOUT: assigned.layout,
           CODEX_SECURITY_SCAN_ID: scan.scanId,
           CODEX_SECURITY_PLUGIN_ROOT: scan.pluginRoot,
+          // Native MCP launches filter ambient variables. Preserve this scan's inventory home.
+          ...(codexHome === undefined ? {} : { CODEX_HOME: codexHome }),
+          ...(stateDirectory === undefined
+            ? {}
+            : { CODEX_SECURITY_STATE_DIR: stateDirectory }),
           ...(assigned.discoveryBoard && {
             CODEX_SECURITY_DISCOVERY_BOARD_ROOT: assigned.discoveryBoard.root,
             CODEX_SECURITY_DISCOVERY_WORKER: assigned.discoveryBoard.author,
@@ -1372,7 +1409,7 @@ function searchPathForPlatform(
   )?.[1];
 }
 
-function environmentVariable(
+export function environmentVariable(
   env: NodeJS.ProcessEnv,
   name: string,
   platform: NodeJS.Platform,

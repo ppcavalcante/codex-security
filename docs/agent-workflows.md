@@ -26,6 +26,14 @@ The terminal package includes the plugin used by its own scans. You can follow
 [the CLI quick start](../README.md#quick-start) without setting up an interactive
 Codex plugin session.
 
+### Semantic inventories in this fork
+
+The fork also exposes a queryable source inventory to any enabled Codex
+workflow, including scoped Deep Scan workers. Use `$codex-security:semantic-map`
+for labelled inputs, operations, checks, entrypoints, and enclosing functions.
+See [semantic maps in Codex](../sdk/typescript/docs/semantic-maps.md) for the pinned Opengrep dependency,
+local fork installation, tool inputs, and pattern-only coverage limits.
+
 ### Check the marketplace plugin version
 
 Manage updates in **Plugins** in the desktop app or `/plugins` in Codex CLI.

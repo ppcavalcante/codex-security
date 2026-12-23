@@ -8,6 +8,8 @@ import { CODEX_SANDBOX_STATE_META_CAPABILITY } from "./src/deep-scan/parent-sand
 import { registerCompactWorkerArtifactTools } from "./src/server/compact-artifact-tools.js";
 import { version as MCP_APP_VERSION } from "./package.json";
 import { isRecord } from "./src/record.js";
+import { registerSemanticMapTools } from "./src/server/semantic-map-tools.js";
+import { PLUGIN_ROOT } from "./src/workbench-client.js";
 
 /** Build the narrow worker-only MCP from coordinator-inherited state. */
 export async function createCodexSecurityArtifactWriterServer(
@@ -83,6 +85,14 @@ export async function createCodexSecurityArtifactWriterServer(
     },
   );
   registerCompactWorkerArtifactTools(server, context);
+  registerSemanticMapTools(server, pluginRoot || PLUGIN_ROOT, {
+    targetPath: context.repoRoot,
+    paths:
+      filePaths ??
+      (includePaths as string[] | undefined) ??
+      (scope ? [scope] : undefined),
+    excludePaths,
+  });
   return server;
 }
 

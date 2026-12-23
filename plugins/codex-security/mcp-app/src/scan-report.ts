@@ -6,7 +6,7 @@ import type {
   FindingsDocument,
   ScanManifest,
 } from "./models";
-import { isRecord } from "./record";
+import { asRecord, isRecord } from "./record";
 import {
   blockText,
   bulletSection,
@@ -92,6 +92,49 @@ function coverageLines(coverage: CoverageDocument) {
       if (text(row.followUpPrompt))
         lines.push("  - Follow-up prompt: " + text(row.followUpPrompt));
     }
+  }
+  return lines;
+}
+
+function semanticMapReviewLines(scan: ScanManifest["scan"]) {
+  const review = asRecord(asRecord(scan.extensions)?.semanticMapReview);
+  if (!Array.isArray(review?.surfaces) || !review.surfaces.length) return [];
+  const lines = [
+    "",
+    "## Semantic Map Investigations",
+    "",
+    "These are reviewer-declared investigations. Query receipts identify returned map results; evidence and control assessments do not independently establish source access, exhaustive coverage, or validated findings.",
+  ];
+  for (const surface of review.surfaces.filter(isRecord)) {
+    const trail = asRecord(surface.semanticMap);
+    if (!trail) continue;
+    lines.push(
+      "",
+      "### " + heading(surface.label, "Map lead"),
+      "",
+      "- Inventory: " + text(trail.inventoryId, "not recorded"),
+      "- Lead: " + text(trail.leadId, "not recorded"),
+      "- Outcome: " + text(surface.disposition, "not recorded"),
+      "- Query receipts: " +
+        (strings(trail.queryIds).join(", ") || "not recorded"),
+      "- Controls and counterevidence: " +
+        blockText(trail.controls, "not recorded"),
+      "- Finding rule IDs: " +
+        (strings(trail.findingRuleIds).join(", ") || "none recorded"),
+    );
+    if (surface.notes) lines.push("- Decision: " + blockText(surface.notes));
+    if (Array.isArray(trail.evidence))
+      for (const evidence of trail.evidence.filter(isRecord))
+        lines.push(
+          "- Evidence: " +
+            text(evidence.path, "path not recorded") +
+            ":" +
+            text(evidence.startLine, "line not recorded") +
+            " (" +
+            text(evidence.role, "role not recorded") +
+            ") — " +
+            blockText(evidence.explanation, "explanation not recorded"),
+        );
   }
   return lines;
 }
@@ -236,6 +279,86 @@ export function scanReport(
       `Excluded ${row.pattern ? pathText(row.pattern) : "unspecified"}: ${text(row.reason, "reason not recorded")}`,
     );
   appendLines(lines, bulletSection("Limitations and exclusions:", limitations));
+  const semanticMap =
+    isRecord(scan.extensions) && isRecord(scan.extensions.semanticMap)
+      ? scan.extensions.semanticMap
+      : undefined;
+  if (semanticMap) {
+    lines.push(
+      "",
+      "### Semantic map",
+      "",
+      "- Preparation: " + text(semanticMap.status),
+      "- Inventory: " + text(semanticMap.inventoryId, "unavailable"),
+      "- Freshness at completion: " +
+        text(semanticMap.freshness, "unavailable"),
+    );
+    if (typeof semanticMap.pointCount === "number")
+      lines.push("- Points of interest: " + semanticMap.pointCount);
+    if (isRecord(semanticMap.artifact)) {
+      if (isRecord(semanticMap.artifact.source))
+        lines.push(
+          "- Maps source commit: " + text(semanticMap.artifact.source.commit),
+        );
+      if (isRecord(semanticMap.artifact.engine))
+        lines.push(
+          "- Opengrep version: " + text(semanticMap.artifact.engine.version),
+        );
+    }
+    if (isRecord(semanticMap.coverage)) {
+      lines.push("- Mapping mode: " + text(semanticMap.coverage.mode));
+      appendLines(
+        lines,
+        bulletSection(
+          "Mapping limitations:",
+          strings(semanticMap.coverage.limitations),
+        ),
+      );
+      appendLines(
+        lines,
+        bulletSection(
+          "Unsupported files:",
+          strings(semanticMap.coverage.unsupportedFiles),
+        ),
+      );
+      appendLines(
+        lines,
+        bulletSection(
+          "Skipped source links:",
+          strings(semanticMap.coverage.skippedLinks),
+        ),
+      );
+      if (isRecord(semanticMap.coverage.compiler)) {
+        appendLines(
+          lines,
+          bulletSection(
+            "Compiler resolution diagnostics:",
+            strings(semanticMap.coverage.compiler.resolutionDiagnostics),
+          ),
+        );
+        if (text(semanticMap.coverage.compiler.diagnostics))
+          lines.push(
+            "",
+            "Compiler diagnostics:",
+            "",
+            blockText(semanticMap.coverage.compiler.diagnostics),
+          );
+      }
+      if (text(semanticMap.coverage.diagnostics))
+        lines.push(
+          "",
+          "Engine diagnostics:",
+          "",
+          blockText(semanticMap.coverage.diagnostics),
+        );
+    }
+    if (text(semanticMap.diagnostic))
+      lines.push("", blockText(semanticMap.diagnostic));
+    lines.push(
+      "",
+      "Mapping coverage is separate from reviewed-code coverage. Unmapped code remains in scope; points and co-location do not establish vulnerabilities or dataflow.",
+    );
+  }
   lines.push(
     "",
     "### Scan Summary",
@@ -319,6 +442,7 @@ export function scanReport(
       `[Open the structural hardening portfolio](${scan.hardening.portfolioPath})`,
     );
   appendLines(lines, coverageLines(coverage));
+  appendLines(lines, semanticMapReviewLines(scan));
   chunks.push(Buffer.from(lines.join("\n").trimEnd() + "\n"));
   return chunks.length === 1 ? chunks[0]! : Buffer.concat(chunks);
 }

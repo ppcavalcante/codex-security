@@ -5,6 +5,8 @@ description: Use only when the user explicitly requests verification that a secu
 
 # Verify Fix
 
+For structural source context, use [Semantic source inventory](../../references/semantic-maps.md) within the authorized target and scope. Check freshness after edits and preserve the workflow’s existing evidence criteria.
+
 ## When to Use
 
 Invoke this skill only for an explicit request to verify a security fix, including a direct `$verify-fix` invocation. A request to implement a fix or run its tests does not by itself request this skill. For other tasks, follow the user's requested workflow and response format.

@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "https://github.com/ppcavalcante/opengrep-semantic-maps",
+    "commit": "363ad96b6a2d3b87a139a259c5ad435a6d6778c6"
+  },
+  "engine": {
+    "version": "1.30.0-semantic.1",
+    "commit": "97b2c30b47126e79a6455f7d09ca0ac53d9ceb36"
+  },
+  "sha256": "802e874ff2548c3322d8d457e04416ca32275ad994b9cc8f746d57e7495b27f1",
+  "parts": [
+    "bundle.json.br.000",
+    "bundle.json.br.001",
+    "bundle.json.br.002",
+    "bundle.json.br.003",
+    "bundle.json.br.004",
+    "bundle.json.br.005",
+    "bundle.json.br.006",
+    "bundle.json.br.007",
+    "bundle.json.br.008"
+  ],
+  "maps": [
+    {
+      "id": "go",
+      "language": "go",
+      "coverage": {
+        "symbols": 10303,
+        "mapped": 1116,
+        "excluded": 9187,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 171,
+        "packages_done": 171,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-chi",
+      "language": "go",
+      "coverage": {
+        "symbols": 182,
+        "mapped": 46,
+        "excluded": 136,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 2,
+        "packages_done": 2,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-echo",
+      "language": "go",
+      "coverage": {
+        "symbols": 717,
+        "mapped": 169,
+        "excluded": 548,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 2,
+        "packages_done": 2,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-gin",
+      "language": "go",
+      "coverage": {
+        "symbols": 332,
+        "mapped": 120,
+        "excluded": 212,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-gorilla-mux",
+      "language": "go",
+      "coverage": {
+        "symbols": 76,
+        "mapped": 8,
+        "excluded": 68,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-gorilla-websocket",
+      "language": "go",
+      "coverage": {
+        "symbols": 76,
+        "mapped": 11,
+        "excluded": 65,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-gorm",
+      "language": "go",
+      "coverage": {
+        "symbols": 439,
+        "mapped": 50,
+        "excluded": 389,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-grpc",
+      "language": "go",
+      "coverage": {
+        "symbols": 371,
+        "mapped": 49,
+        "excluded": 322,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 5,
+        "packages_done": 5,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-httprouter",
+      "language": "go",
+      "coverage": {
+        "symbols": 32,
+        "mapped": 19,
+        "excluded": 13,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-jwt",
+      "language": "go",
+      "coverage": {
+        "symbols": 166,
+        "mapped": 33,
+        "excluded": 133,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "go-ext-sqlx",
+      "language": "go",
+      "coverage": {
+        "symbols": 167,
+        "mapped": 87,
+        "excluded": 80,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "java",
+      "language": "java",
+      "coverage": {
+        "symbols": 50240,
+        "mapped": 1726,
+        "excluded": 48514,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 277,
+        "packages_done": 277,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "javascript",
+      "language": "javascript",
+      "coverage": {
+        "symbols": 17120,
+        "mapped": 950,
+        "excluded": 16170,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 60,
+        "packages_done": 60,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "javascript-ext-express",
+      "language": "javascript",
+      "coverage": {
+        "symbols": 394,
+        "mapped": 126,
+        "excluded": 268,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 1,
+        "packages_done": 1,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "php",
+      "language": "php",
+      "coverage": {
+        "symbols": 6016,
+        "mapped": 1099,
+        "excluded": 4917,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 73,
+        "packages_done": 73,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    },
+    {
+      "id": "python",
+      "language": "python",
+      "coverage": {
+        "symbols": 23134,
+        "mapped": 2266,
+        "excluded": 20868,
+        "unreviewed": 0,
+        "reviewed_pct": 100,
+        "packages": 656,
+        "packages_done": 656,
+        "packages_partial": 0,
+        "packages_untouched": 0
+      }
+    }
+  ]
+}

@@ -5,6 +5,8 @@ description: Triage supplied or imported security findings against a repository 
 
 # Triage finding
 
+For structural source context, use [Semantic source inventory](../../references/semantic-maps.md) within the authorized target and scope. Check freshness after edits and preserve the workflow’s existing evidence criteria.
+
 Return one static-evidence verdict per supplied finding: `confirmed`, `not_actionable`, or `needs_review`. Rank `confirmed` and `needs_review` findings separately by exploitability. Preserve input order and duplicate-looking inputs.
 
 If your reader opens one skill at a time, use `$codex-security:security-references` for plugin files outside this skill.

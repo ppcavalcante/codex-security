@@ -1,5 +1,9 @@
 Run one Standard security scan using this exact configuration:
 
+The worker's model-visible semantic-map tools can build an inventory restricted to the coordinator-bound target and scope or query a shared inventory ID. Shared background preparation may instead supply `preparationId`; begin source review immediately and use that ID with status or query later. Pending mapping never gates the audit; do not repeatedly poll while review work is available. Follow `<pluginRoot>/references/semantic-maps.md` and preserve the same scope on resumed work.
+
+After initial source orientation, check shared preparation at a useful review checkpoint. When ready, use file-level source/sink/control facets to select unanswered security questions within the assigned scope. First query the kind and file with `view: "navigation"` and `includeControls: true`, then copy an exact returned function into a full evidence query. Keep map queries separate from large source-output commands; local checks remain visible for investigation, not proof of protection. Inspect callers and middleware for enforcement outside the function. For selected map investigations, retain the question, lead IDs, successful query receipt IDs, inspected source and controls, and dispositions on the existing review surfaces. Preserve them in checkpoints and the final worker result so the parent can retain the trail. Keep map use separate from any deliberately independent baseline audit.
+
 ```json
 {{DISCOVERY_CONTEXT_JSON}}
 ```

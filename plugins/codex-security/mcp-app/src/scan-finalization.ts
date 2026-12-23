@@ -67,6 +67,7 @@ export interface FinalizationOptions {
   draftDocuments?: readonly [unknown, unknown, unknown];
   findingScope?: FindingScope;
   schemaDirectory?: string;
+  semanticMapContext?: Record<string, unknown>;
 }
 
 export type PreparedScanFinalization = NonNullable<
@@ -511,6 +512,50 @@ export async function prepareScanFinalization(
     }
     findings.findings = selected;
     if (!wasSealed) {
+      const mapReviews = (coverage.surfaces ?? [])
+        .filter((surface) => isRecord(surface.semanticMap))
+        .map((surface) => ({
+          surfaceId: surface.id,
+          label: surface.label,
+          disposition: surface.disposition,
+          ...(surface.notes === undefined ? {} : { notes: surface.notes }),
+          ...(surface.provenance === undefined
+            ? {}
+            : { provenance: surface.provenance }),
+          semanticMap: surface.semanticMap,
+        }));
+      if (
+        mapReviews.length ||
+        asRecord(scan.extensions)?.semanticMapReview !== undefined
+      ) {
+        const { semanticMapReview: _, ...extensions } =
+          asRecord(scan.extensions) ?? {};
+        scan.extensions = {
+          ...extensions,
+          ...(mapReviews.length
+            ? {
+                semanticMapReview: {
+                  measurement: "reviewer-declared",
+                  surfaces: mapReviews,
+                },
+              }
+            : {}),
+        };
+      }
+      // Only host-owned completion context may attest to mapping preparation.
+      if (
+        options.semanticMapContext ||
+        asRecord(scan.extensions)?.semanticMap !== undefined
+      ) {
+        const { semanticMap: _, ...extensions } =
+          asRecord(scan.extensions) ?? {};
+        scan.extensions = {
+          ...extensions,
+          ...(options.semanticMapContext
+            ? { semanticMap: options.semanticMapContext }
+            : {}),
+        };
+      }
       const refs = supplementary(scan, coverage);
       if (options.requireDependencyChainReview) {
         scan.extensions = {

@@ -51,6 +51,13 @@ export async function createDependencyGraphSession(
     await import("./src/dependency-trace/session.js");
   return createDependencyGraphSession(...args);
 }
+export async function prepareSemanticMapWorkflow(
+  options: import("./src/semantic-maps/workflow.js").SemanticMapWorkflowOptions,
+) {
+  const { prepareSemanticMapWorkflow } =
+    await import("./src/semantic-maps/workflow.js");
+  return prepareSemanticMapWorkflow(options);
+}
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { resolveSecurityMdCommand } from "./src/helpers/resolve-security-md";

@@ -116,6 +116,134 @@ test("inline review defaults only an omitted scan mode", async (t) => {
   await assert.rejects(prepareScanFinalization(directory), /mode/);
 });
 
+test("mapping provenance comes from host completion context and survives sealed replay", async (t) => {
+  const { directory } = await fixture(t);
+  const path = join(directory, "scan-manifest.json");
+  const draft = JSON.parse(await readFile(path, "utf8"));
+  draft.scan.extensions = {
+    semanticMap: { status: "ready", inventoryId: "model-invented" },
+    custom: true,
+  };
+  await writeFile(path, JSON.stringify(draft));
+  const absent = await prepareScanFinalization(directory);
+  assert.equal(absent.manifest.scan.extensions.semanticMap, undefined);
+  assert.equal(absent.manifest.scan.extensions.custom, true);
+  const context = {
+    status: "ready",
+    inventoryId: "synthetic-inventory",
+    freshness: "stale",
+    pointCount: 4,
+    coverage: {
+      mode: "compiler-enriched",
+      limitations: ["Synthetic unresolved imports"],
+      diagnostics: "token_SYNTHETIC_12345",
+    },
+  };
+  const prepared = await prepareScanFinalization(directory, {
+    semanticMapContext: context,
+  });
+  assert.deepEqual(prepared.manifest.scan.extensions.semanticMap, context);
+  const report = prepared.reportMarkdownBytes.toString().replaceAll("\\_", "_");
+  for (const value of [
+    "synthetic-inventory",
+    "stale",
+    "compiler-enriched",
+    "Synthetic unresolved imports",
+    "token_SYNTHETIC_12345",
+  ])
+    assert.ok(report.includes(value));
+  await writePreparedScanFinalization(prepared);
+  const replay = await prepareScanFinalization(directory, {
+    semanticMapContext: { status: "unavailable" },
+  });
+  assert.deepEqual(replay.manifest.scan.extensions.semanticMap, context);
+  assert.deepEqual(replay.reportMarkdownBytes, prepared.reportMarkdownBytes);
+});
+
+for (const separate of [false, true]) {
+  test(`map investigation trails survive sealing and replay (${separate ? "legacy" : "inline"} review)`, async (t) => {
+    const { directory } = await fixture(t, separate);
+    const manifestPath = join(directory, "scan-manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    const reviewPath = separate
+      ? join(directory, "coverage.json")
+      : manifestPath;
+    const document = separate
+      ? JSON.parse(await readFile(reviewPath, "utf8"))
+      : manifest;
+    const coverage = separate ? document : document.scan.reviewState;
+    coverage.surfaces = ["reported", "rejected", "needs_follow_up"].map(
+      (disposition, index) => ({
+        ...apiSurface(disposition as "reported", []),
+        id: `map-surface-${index}`,
+        notes: "Synthetic source review decision token_SYNTHETIC_12345",
+        semanticMap: {
+          inventoryId: "synthetic-inventory",
+          leadId: `lead-${index}`,
+          queryIds: [`query-${index}`],
+          evidence: [
+            {
+              path: "src/app.js",
+              startLine: 1,
+              role: "sink",
+              explanation: "Synthetic source location.",
+            },
+          ],
+          controls: "Synthetic control assessment.",
+          findingRuleIds:
+            disposition === "reported" ? ["cross-site-scripting.in"] : [],
+        },
+      }),
+    );
+    manifest.scan.extensions = {
+      semanticMapReview: { measurement: "invented", surfaces: [] },
+    };
+    await writeFile(manifestPath, JSON.stringify(manifest));
+    if (separate) await writeFile(reviewPath, JSON.stringify(document));
+    const prepared = await prepareScanFinalization(directory);
+    const review = prepared.manifest.scan.extensions.semanticMapReview;
+    assert.equal(review.measurement, "reviewer-declared");
+    assert.deepEqual(
+      review.surfaces.map((row: any) => row.semanticMap),
+      coverage.surfaces.map((row: any) => row.semanticMap),
+    );
+    const markdown = prepared.reportMarkdownBytes
+      .toString()
+      .replaceAll("\\_", "_");
+    for (const value of [
+      "query-0",
+      "lead-1",
+      "needs_follow_up",
+      "Synthetic control assessment",
+      "token_SYNTHETIC_12345",
+    ])
+      assert.ok(markdown.includes(value), value);
+    await writePreparedScanFinalization(prepared);
+    const replay = await prepareScanFinalization(directory);
+    assert.deepEqual(replay.manifest.scan.extensions.semanticMapReview, review);
+    assert.deepEqual(replay.reportMarkdownBytes, prepared.reportMarkdownBytes);
+  });
+}
+
+test("completion seals pending optional mapping without promoting later preparation results", async (t) => {
+  const { directory } = await fixture(t);
+  const pending = {
+    status: "preparing",
+    preparationId: "synthetic-preparation",
+    limitation: "Mapping was still preparing when source review completed.",
+  };
+  const prepared = await prepareScanFinalization(directory, {
+    semanticMapContext: pending,
+  });
+  assert.deepEqual(prepared.manifest.scan.extensions.semanticMap, pending);
+  await writePreparedScanFinalization(prepared);
+  const replay = await prepareScanFinalization(directory, {
+    semanticMapContext: { status: "ready", inventoryId: "later-inventory" },
+  });
+  assert.deepEqual(replay.manifest.scan.extensions.semanticMap, pending);
+  assert.deepEqual(replay.reportMarkdownBytes, prepared.reportMarkdownBytes);
+});
+
 for (const separate of [false, true]) {
   test(
     "finalize and replay " +

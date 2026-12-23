@@ -345,6 +345,24 @@ describe("CodexSecurity orchestration", () => {
   });
   afterAll(() => restoreScanLock());
 
+  test("defers optional mapping until managed context or a query and preserves configured instructions", async () => {
+    const dirs = await scanDirectories();
+    await using start = captureScanStart(dirs, {
+      codexOverrides: {
+        developer_instructions: "Existing synthetic instructions",
+      },
+    });
+    const { codex } = await start.run();
+    const instructions = codex.config?.["developer_instructions"];
+    expect(instructions).toContain("Existing synthetic instructions");
+    expect(instructions).toContain(
+      "The host supplied the following optional semantic-map context",
+    );
+    expect(instructions).toContain("query_codex_security_semantic_map");
+    expect(instructions).toContain(JSON.stringify(dirs.repository));
+    expect(instructions).toContain('"status":"deferred"');
+  });
+
   test("points the workbench at the managed home while honoring an explicit usage database", async () => {
     const { root, repository, scanDir } = await scanDirectories();
     const state = join(root, "state");
@@ -8759,7 +8777,8 @@ await import(pathToFileURL(process.argv[1]));
         ...scanRuntimeDependencies(codexHome, scanDir),
         environment: { CODEX_SECURITY_STATE_DIR: state },
         prepareRuntime: runtimePreparer(codexHome, () => ({
-          environment: { PATH: process.env["PATH"] ?? "" },
+          // This scope/launch test must not run installed native analyzers.
+          environment: { PATH: root },
         })),
         runWorkbench: async (_options, args, input) => {
           const result = mockWorkbench(args, input);

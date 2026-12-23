@@ -34,6 +34,8 @@ import {
 } from "./src/server/handoff-tools.js";
 import { registerCompactArtifactTools } from "./src/server/compact-artifact-tools.js";
 import { registerFindingIssueTools } from "./src/server/finding-issue-tools.js";
+import { registerSemanticMapTools } from "./src/server/semantic-map-tools.js";
+import { prepareSemanticMapWorkflow } from "./src/semantic-maps/workflow.js";
 import { AsyncLock } from "./src/async-lock.js";
 import {
   DeepScanCoordinatorRegistry,
@@ -590,6 +592,7 @@ export function createCodexSecurityServer(): McpServer {
   }
   const appTools = toolsFor(appMeta);
   const modelTools = toolsFor(modelActionMeta);
+  registerSemanticMapTools(server, PLUGIN_ROOT);
 
   server.registerTool(
     "get_codex_security_skill_instructions",
@@ -672,6 +675,7 @@ export function createCodexSecurityServer(): McpServer {
         claimToken: handoffClaimToken,
         threadId,
       });
+      await attachSemanticMapContext(started, true, deepScanHost.signal);
       const advisory =
         started.startDisposition === "created"
           ? standardAccessGuidance
@@ -684,6 +688,8 @@ export function createCodexSecurityServer(): McpServer {
           handoffClaimToken,
           investigationPolicy: started.investigationPolicy,
           reviewerFeedbackPath: started.reviewerFeedbackPath,
+          semanticMap: started.semanticMap,
+          semanticMapGuidance: started.semanticMapGuidance,
           scan: modelScanContext({ scan }, { omitHandoffClaim: true }).scan,
         },
         [
@@ -728,9 +734,16 @@ export function createCodexSecurityServer(): McpServer {
           "Starting a prompt-only scan requires the owning Codex thread context.",
         );
       }
-      return promptOnlyScanResult(
-        await startConversationScan(input, threadId, extra),
-      );
+      const started = await startConversationScan(input, threadId, extra);
+      const scan = startedScanSchema.safeParse(started).data?.scan;
+      if (
+        scan?.mode === "standard" &&
+        Array.isArray(scan.threadIds) &&
+        scan.threadIds.includes(threadId) &&
+        asRecord(scan.progress)?.status === "running"
+      )
+        await attachSemanticMapContext(started, true, deepScanHost.signal);
+      return promptOnlyScanResult(started);
     },
   );
 
@@ -1440,6 +1453,7 @@ export function createCodexSecurityServer(): McpServer {
           requestId,
           actionToken,
         });
+        await attachSemanticMapContext(assigned, false, deepScanHost.signal);
         return scanActionResult(
           await withAssignedAssessment(assigned),
           "Loaded the assigned remediation finding.",
@@ -1490,6 +1504,11 @@ export function createCodexSecurityServer(): McpServer {
         scanContext.dependencyReviewGuidance = dependencyReviewGuidance;
         guidance += "\n\n" + dependencyReviewGuidance;
       }
+      if (
+        scan?.mode !== "deep" &&
+        asRecord(scan?.progress)?.status === "running"
+      )
+        await attachSemanticMapContext(scanContext, true, deepScanHost.signal);
       return scanActionResult(
         modelScanContext(scanContext, { omitHandoffClaim: true }),
         guidance,
@@ -1985,6 +2004,32 @@ function openWorkspaceResult(workspace: WorkspaceState) {
   return result;
 }
 
+async function attachSemanticMapContext(
+  context: JsonObject,
+  persist: boolean,
+  signal?: AbortSignal,
+) {
+  const scan = asRecord(context.scan);
+  if (typeof scan?.targetPath !== "string") return;
+  const scope = asRecord(asRecord(scan.contract)?.scope);
+  const prepared = await prepareSemanticMapWorkflow({
+    pluginRoot: PLUGIN_ROOT,
+    targetPath: scan.targetPath,
+    workflowId:
+      persist && typeof scan.scanId === "string" ? scan.scanId : undefined,
+    paths: Array.isArray(scope?.requiredIncludePaths)
+      ? (scope.requiredIncludePaths as string[])
+      : [String(scope?.requestedPath ?? ".")],
+    excludePaths: Array.isArray(scope?.requiredExcludePaths)
+      ? (scope.requiredExcludePaths as string[])
+      : [],
+    signal,
+    execution: "background",
+  });
+  context.semanticMap = prepared.modelContext;
+  context.semanticMapGuidance = prepared.guidance;
+}
+
 function modelScanContext<T extends JsonObject>(
   context: T,
   options?: { omitHandoffClaim: boolean },
@@ -2035,7 +2080,7 @@ function workspaceResult(workspace: WorkspaceState, scanId?: unknown) {
 }
 
 const standardAccessGuidance =
-  "For a ChatGPT-backed scan, follow the optional account check in the plugin's references/access-advisory.md before review. Skip it for Amazon Bedrock or API-key-only scans.";
+  "For a ChatGPT-backed scan, follow the optional account check in the plugin's references/access-advisory.md before review. A not_granted advisory concerns protected ChatGPT-backed results, not access to local CLI results, and never gates a local scan. Continue unless an actual execution or policy denial occurs. Skip the advisory for Amazon Bedrock or API-key-only scans.";
 const dependencyReviewGuidance =
   "During discovery, read dependency-review/index.json under scanDir. Start with the libraries used at application trust boundaries. " +
   "For each, page through its catalog to find advisories relevant to those calls. Each catalog row gives the line of the full advisory in the package's evidence file. " +

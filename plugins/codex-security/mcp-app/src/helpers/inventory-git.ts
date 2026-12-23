@@ -2,7 +2,7 @@ import { unicodeEscape } from "./json.ts";
 import { isWithin } from "../trusted-executable.ts";
 import { worktreeConfig } from "../git-worktree.ts";
 import {
-  environmentValue,
+  environmentValue as inheritedEnvironmentValue,
   isMissingPathError,
   readChunks,
   resolvedPathText as canonical,
@@ -60,6 +60,27 @@ import {
   gitPathResolver,
 } from "./inventory-paths.ts";
 import { createSourceSampler, renderTextPreview } from "./source-preview.ts";
+
+const inventoryEnvironment = new AsyncLocalStorage<NodeJS.ProcessEnv>();
+const currentEnvironment = () => inventoryEnvironment.getStore() ?? process.env;
+function environmentValue(name: string) {
+  const environment = currentEnvironment();
+  const value =
+    environment[name] ??
+    (windows
+      ? Object.entries(environment).find(
+          ([key]) => key.toUpperCase() === name.toUpperCase(),
+        )?.[1]
+      : undefined);
+  return value === process.env[name] ? inheritedEnvironmentValue(name) : value;
+}
+/** SDK-hosted inventory reads share the selected scan environment without mutating process.env. */
+export function withInventoryEnvironment<T>(
+  environment: NodeJS.ProcessEnv,
+  run: () => Promise<T>,
+) {
+  return inventoryEnvironment.run(environment, run);
+}
 
 interface ToolResult {
   status: number | null;
@@ -658,7 +679,7 @@ function spawnInventoryTool(
     const result = spawnTool(
       command,
       args,
-      { ...options, env: { ...(options.env ?? process.env), PATH } },
+      { ...options, env: { ...(options.env ?? currentEnvironment()), PATH } },
       { ...inherited, PATH },
     );
     if (!views) result.child.once("close", view.cleanup);
@@ -745,7 +766,7 @@ export function spawnTool(
   ].join("\n");
   // Loader settings belong to the tool: decoded raw values can fail at shell
   // startup, and macOS system shells also strip ordinary DYLD_* values.
-  const env = { ...(options.env ?? process.env) };
+  const env = { ...(options.env ?? currentEnvironment()) };
   for (const name of Object.keys(environment)) delete env[name];
   // macOS ships dash; unlike its Bash 3.2 sh, failed exec retains ENOENT's 127.
   const shell = process.platform === "darwin" ? "/bin/dash" : "/bin/sh";
@@ -761,7 +782,7 @@ export function spawnTool(
 export function inheritedToolPaths(
   additional: string[] = [],
 ): Record<string, string> {
-  const keys = Object.keys(process.env).sort();
+  const keys = Object.keys(currentEnvironment()).sort();
   const toolConfiguration = keys.filter((name) => {
     const key = windows ? name.toUpperCase() : name;
     return (
@@ -805,7 +826,7 @@ export function checkoutGitFlags(root: string) {
 }
 
 export function offlineGitEnvironment() {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...currentEnvironment() };
   for (const name of Object.keys(env)) {
     const key = windows ? name.toUpperCase() : name;
     if (key === "GIT_CONFIG" || repositoryEnvironment.includes(key))

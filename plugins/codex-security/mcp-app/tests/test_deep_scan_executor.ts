@@ -1380,6 +1380,18 @@ async function configureScan(root: string, mode: "inherited" | "snapshot") {
     ? {
         ...selectedGit,
         ...credentials,
+        PHPRC: path.join(dir, "selected php.ini"),
+        PHP_INI_SCAN_DIR: path.join(dir, "selected php scan"),
+        XDEBUG_CONFIG: "selected-debug-options",
+        JAVA_TOOL_OPTIONS: "-selected-java-options",
+        JDK_JAVA_OPTIONS: "-selected-jdk-options",
+        _JAVA_OPTIONS: "-selected-legacy-java-options",
+        JDK_JAVAC_OPTIONS: "-selected-javac-options",
+        CLASSPATH: path.join(dir, "selected classpath"),
+        GOOS: "linux",
+        GOARCH: "arm64",
+        GOFLAGS: "-selected-go-flags",
+        GOWORK: path.join(dir, "selected.go.work"),
         TMP: temp,
         CODEX_BROWSER_USE_NODE_PATH: path.join(dir, "selected browser"),
         CODEX_SQLITE_HOME: path.join(dir, "sqlite home"),
@@ -1387,6 +1399,18 @@ async function configureScan(root: string, mode: "inherited" | "snapshot") {
     : undefined;
   const ambient = {
     ...git,
+    PHPRC: path.join(dir, "ambient php.ini"),
+    PHP_INI_SCAN_DIR: path.join(dir, "ambient php scan"),
+    XDEBUG_CONFIG: "ambient-debug-options",
+    JAVA_TOOL_OPTIONS: "-ambient-java-options",
+    JDK_JAVA_OPTIONS: "-ambient-jdk-options",
+    _JAVA_OPTIONS: "-ambient-legacy-java-options",
+    JDK_JAVAC_OPTIONS: "-ambient-javac-options",
+    CLASSPATH: path.join(dir, "ambient classpath"),
+    GOOS: "darwin",
+    GOARCH: "amd64",
+    GOFLAGS: "-ambient-go-flags",
+    GOWORK: path.join(dir, "ambient.go.work"),
     CODEX_CLI_PATH: explicit
       ? process.execPath
       : path.basename(process.execPath),
@@ -1571,9 +1595,48 @@ async function configureScan(root: string, mode: "inherited" | "snapshot") {
     );
   }
   const limit = explicit ? 2 : 1;
+  const compilerCommit = "b".repeat(40);
+  const compilerConfig = {
+    sourceCommit: compilerCommit,
+    sourceDirectory: path.join(dir, "compiler source"),
+    bindingProtocolVersion: 1,
+    nodeExecutable: path.join(dir, "compiler node"),
+    go: { oracleExecutable: path.join(dir, "go oracle") },
+    python: { executable: path.join(dir, "python oracle") },
+    java: { executable: path.join(dir, "java oracle") },
+    php: { executable: path.join(dir, "php oracle") },
+  };
+  const compilerRelative = path.join(
+    "semantic-maps",
+    "toolchains",
+    compilerCommit,
+    "toolchain.json",
+  );
+  await mkdir(
+    path.dirname(path.join(ambient.CODEX_SECURITY_STATE_DIR, compilerRelative)),
+    { recursive: true },
+  );
+  await writeJson(
+    path.join(ambient.CODEX_SECURITY_STATE_DIR, compilerRelative),
+    compilerConfig,
+  );
+  let semanticPreparations = 0;
+  let semanticEnvironment: NodeJS.ProcessEnv | undefined;
   const executor = new CodexSdkWorkerExecutor({
     model,
     reasoningEffort,
+    semanticMapInstructions: async (signal, environment) => {
+      assert.equal(signal.aborted, false);
+      semanticPreparations++;
+      semanticEnvironment = environment;
+      assert.deepEqual(
+        await readJson(
+          path.join(environment.CODEX_SECURITY_STATE_DIR!, compilerRelative),
+        ),
+        compilerConfig,
+      );
+      return "Shared semantic preparation: synthetic-preparation-id; source review can begin while mapping prepares.";
+    },
     parentSandbox,
     deepScanConfig: {
       workers: limit,
@@ -1705,6 +1768,11 @@ async function configureScan(root: string, mode: "inherited" | "snapshot") {
     );
     assert.ok(
       worker.stdin.includes(
+        "Shared semantic preparation: synthetic-preparation-id; source review can begin while mapping prepares.",
+      ),
+    );
+    assert.ok(
+      worker.stdin.includes(
         resumed ? "continuation prompt" : "original prompt",
       ),
     );
@@ -1811,6 +1879,52 @@ async function configureScan(root: string, mode: "inherited" | "snapshot") {
     assert.equal(writer.startup_timeout_sec, 180);
     assert.equal(writer.tool_timeout_sec, 86400);
     assert.equal(writer.env.CODEX_SECURITY_PLUGIN_ROOT, plugin);
+    assert.equal(
+      writer.env.CODEX_SECURITY_STATE_DIR,
+      env.CODEX_SECURITY_STATE_DIR,
+    );
+    assert.deepEqual(
+      await readJson(
+        path.join(writer.env.CODEX_SECURITY_STATE_DIR, compilerRelative),
+      ),
+      compilerConfig,
+    );
+    assert.equal(writer.env.CODEX_HOME, await realpath(home));
+    assert.equal(semanticPreparations, 1);
+    assert.equal(
+      semanticEnvironment?.CODEX_SECURITY_STATE_DIR,
+      writer.env.CODEX_SECURITY_STATE_DIR,
+    );
+    assert.equal(semanticEnvironment?.CODEX_HOME, writer.env.CODEX_HOME);
+    assert.equal(semanticEnvironment?.PATH, env.PATH);
+    for (const key of ["GOOS", "GOARCH", "GOFLAGS", "GOWORK"] as const) {
+      assert.equal(worker.runtimeEnvironment[key], env[key], key);
+      assert.equal(semanticEnvironment?.[key], env[key], key);
+      assert.equal(
+        writer.env[key],
+        key === "GOOS" || key === "GOARCH" ? env[key] : undefined,
+        key,
+      );
+    }
+    for (const key of [
+      "JAVA_TOOL_OPTIONS",
+      "JDK_JAVA_OPTIONS",
+      "_JAVA_OPTIONS",
+      "JDK_JAVAC_OPTIONS",
+      "CLASSPATH",
+    ] as const) {
+      assert.equal(worker.runtimeEnvironment[key], env[key], key);
+      assert.equal(semanticEnvironment?.[key], env[key], key);
+      assert.equal(launch.environment[key], env[key], key);
+      assert.equal(writer.env[key], undefined, key);
+    }
+    for (const key of ["PHPRC", "PHP_INI_SCAN_DIR", "XDEBUG_CONFIG"] as const) {
+      assert.equal(worker.runtimeEnvironment[key], env[key], key);
+      assert.equal(semanticEnvironment?.[key], env[key], key);
+      assert.equal(launch.environment[key], env[key], key);
+      assert.equal(writer.env[key], undefined, key);
+    }
+    assert.equal(launch.environment.PATH, env.PATH);
     assert.equal(writer.env.CODEX_SECURITY_ARTIFACT_LAYOUT, "worker");
     assert.equal(writer.env.CODEX_SECURITY_DISCOVERY_BOARD_ROOT, board.root);
     assert.equal(writer.env.CODEX_SECURITY_DISCOVERY_WORKER, board.author);

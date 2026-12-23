@@ -610,7 +610,8 @@
         }
       },
       "required": ["label", "disposition"],
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "A reviewed surface. Optional semanticMap tracking retains inventoryId, leadId, queryIds, evidence, controls, and findingRuleIds as reviewer-declared data; see references/semantic-maps.md."
     },
     "reviewState": {
       "type": "object",

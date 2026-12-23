@@ -5,7 +5,7 @@ import {
 import { recordCodexSecurityScanDraftViaWorkbench } from "../artifact-scan-draft.js";
 import { inheritedToolPaths } from "../helpers/inventory-git.js";
 import { runHelperWithInput } from "../run-helper.js";
-import { CodexSdkWorkerExecutor } from "./executor.js";
+import { CodexSdkWorkerExecutor, environmentVariable } from "./executor.js";
 import type { DeepWorkerParentSandbox } from "./parent-sandbox.js";
 import type { DeepScanParentTurn } from "./permission-profile-preflight.js";
 import {
@@ -15,6 +15,9 @@ import {
 import type { WorkbenchDeepScanStore } from "./store.js";
 import type { DeepScanLogger, DeepScanRunState } from "./types.js";
 import type { CoordinatorOptions } from "./coordinator.js";
+import { prepareSemanticMapWorkflow } from "../semantic-maps/workflow.js";
+import { statePath } from "../workbench/state-path.js";
+import { join } from "node:path";
 
 /** Shared execution behind the SDK engine and the plugin's MCP adapter. */
 export function startDeepScanEngine(options: {
@@ -44,6 +47,36 @@ export function startDeepScanEngine(options: {
         reasoningEffort: options.reasoningEffort,
         serviceTier: run.serviceTier,
         deepScanConfig: run.config,
+        semanticMapInstructions: async (signal, environment) => {
+          const workflowStateDirectory = statePath(pluginRoot).stateDirectory;
+          const workerHome = environmentVariable(
+            environment,
+            "CODEX_HOME",
+            process.platform,
+          );
+          const selectedState =
+            environmentVariable(
+              environment,
+              "CODEX_SECURITY_STATE_DIR",
+              process.platform,
+            ) ||
+            (workerHome
+              ? join(workerHome, "state/plugins/codex-security")
+              : undefined);
+          const semanticMap = await prepareSemanticMapWorkflow({
+            pluginRoot,
+            targetPath: run.targetPath,
+            workflowId: run.scanId,
+            paths: [...(run.includePaths ?? [run.scope])],
+            excludePaths: [...(run.excludePaths ?? [])],
+            stateDirectory: selectedState ?? workflowStateDirectory,
+            workflowStateDirectory,
+            environment,
+            signal,
+            execution: "background",
+          });
+          return semanticMap.instructions;
+        },
         parentSandbox: options.parentSandbox,
         parentTurn: options.parentTurn,
         artifactContext: {

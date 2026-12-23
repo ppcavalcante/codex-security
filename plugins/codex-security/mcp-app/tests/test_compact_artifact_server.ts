@@ -357,7 +357,12 @@ test("a restarted worker resolves retained review tasks", async (t) => {
   );
   assert.deepEqual(
     tools.map((t) => t.name),
-    [recordDraft],
+    [
+      recordDraft,
+      "get_codex_security_semantic_map_status",
+      "build_codex_security_semantic_map",
+      "query_codex_security_semantic_map",
+    ],
   );
   const [tool] = tools;
   assertSemanticInputProperties(tool.inputSchema);

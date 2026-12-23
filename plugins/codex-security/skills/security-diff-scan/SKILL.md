@@ -5,6 +5,8 @@ description: "Review a pull request, commit, branch diff, or working-tree patch 
 
 # Security Diff Scan
 
+For structural source context, use [Semantic source inventory](../../references/semantic-maps.md) within the authorized target and scope. Check freshness after edits and preserve the workflow’s existing evidence criteria.
+
 Review every changed text file, including deleted files. Follow changed behavior into supporting code without expanding into an unrelated repository audit.
 
 If your reader opens one skill at a time, use `$codex-security:security-references` for plugin files outside this skill.

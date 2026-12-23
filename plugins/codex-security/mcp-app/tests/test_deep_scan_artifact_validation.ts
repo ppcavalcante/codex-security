@@ -374,10 +374,28 @@ test("each worker attempt retains its own closed tasks and distinct threat model
     content: "A worker can also submit a job.",
   };
   const aggregate: ScanUnion = { scanId, findings: [] };
-  const source = review([], {
-    deferred: [{ id: "pending", reason: "Other review" }],
-    resolvedDeferred: [close("1")],
-  });
+  const mapTrail = {
+    inventoryId: "shared-inventory",
+    leadId: "shared-lead",
+    queryIds: ["observed-query"],
+    evidence: [
+      {
+        path: "src/fixture.py",
+        startLine: 1,
+        role: "sink",
+        explanation: "Synthetic source evidence.",
+      },
+    ],
+    controls: "Control assessment remains unresolved.",
+    findingRuleIds: [],
+  };
+  const source = review(
+    [{ ...apiSurface("needs_follow_up", []), semanticMap: mapTrail }],
+    {
+      deferred: [{ id: "pending", reason: "Other review" }],
+      resolvedDeferred: [close("1")],
+    },
+  );
   for (const [id, attempt, threatModel] of [
     ["a", 1, first],
     ["b", 1, { ...first }],
@@ -411,6 +429,10 @@ test("each worker attempt retains its own closed tasks and distinct threat model
     close("1"),
   ]);
   assert.deepEqual(aggregate.threatModel, first);
+  assert.deepEqual(
+    reviewState.surfaces.map((surface: JsonObject) => surface.semanticMap),
+    [mapTrail, mapTrail, mapTrail],
+  );
   assert.deepEqual(reviewState.reviews, [
     { workerId: "a", attempt: 1 },
     { workerId: "b", attempt: 1 },

@@ -97,6 +97,13 @@ credentials they need because subprocesses can inherit your environment.
 
 ## Documentation and security
 
+This fork includes [semantic-map tools for Codex workflows](docs/semantic-maps.md).
+The optional inventory requires a separately installed pinned Opengrep engine;
+the generated maps and syntax parser ship in the plugin. Targeted Go, Python,
+Java, JS/TS and PHP function queries can return captured source bodies for review
+alongside their mapped operations and controls. Express route context links mapped registrations
+to direct callback declarations for source review.
+
 - [CLI reference](https://github.com/openai/codex-security/blob/main/sdk/typescript/docs/cli.md) for scan options, authentication, and exports.
 - [Scan for vulnerable dependencies](https://github.com/openai/codex-security/blob/main/sdk/typescript/docs/dependency-scans.md) using OSV advisories.
 - [Scan with leads](https://github.com/openai/codex-security/blob/main/sdk/typescript/docs/lead-scans.md) (advanced).

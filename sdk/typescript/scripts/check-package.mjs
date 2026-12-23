@@ -132,6 +132,7 @@ function validatePackagePaths(entries) {
     "package/docs/validation-session/SKILL.md",
     "package/docs/dependency-repository/SKILL.md",
     "package/docs/sdk.md",
+    "package/docs/semantic-maps.md",
     "package/docs/findings-service.md",
     "package/docs/dedupe-records.md",
     "package/docs/classify-severity-records.md",
