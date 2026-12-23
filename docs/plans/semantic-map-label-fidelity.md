@@ -108,7 +108,7 @@ first-class-callable limitations are not repaired by this candidate.
 
 A separate local release candidate now reports `1.30.0-semantic.2`. Its
 engine source is `377607c30462efaaefde1eb6032e651d575f930c`, and the matching
-map source is `ef11c6cfb7fc9e277ea7b026ce0a0f1560b8eb13`. The importer regenerates
+map source is `2e9b7998405e0ab244f37798582b171cfa039609`. The importer regenerates
 the bundle from that immutable map revision; the 16 maps and API vocabulary
 are unchanged. Only source and engine provenance change. No wrapper-side
 filtering or optimizer change is introduced.
@@ -129,36 +129,38 @@ installation and remaining map qualification are recorded separately from
 these source changes.
 
 
-## Local preview activation and outstanding qualification
+## Local preview qualification
 
-The versioned candidate is selected as a local preview. The previous plugin,
-engine, map revision and compiler configuration remain available for rollback
+The engine correction is selected as a local preview. The previous plugin,
+engine, map revisions and compiler configurations remain available for rollback
 and existing workers. Installation changes the native marketplace source and
 adds a revision-specific compiler configuration; model, authentication,
-permissions and unrelated account settings are preserved. The source change
-was fast-forwarded into the working branch and the required portable checks
-were rerun successfully there.
+permissions and unrelated account settings are preserved.
 
-All 16 PHP map rule/fixture pairs pass with the corrected engine. Both native
-integration tests also pass from the durable plugin, engine and map locations,
-including configured compiler context for all five language families and PHP
-source capture through restarted scoped workers. Installed launchers report
-the correct engine version in both local Codex profiles. A fresh inventory built
-through the installed launcher's real profile configuration also delivers API
-facts, captured function source, declaration bindings, assignments and helper
-return context for Go, JS/TS, Python, Java and PHP. Its synthetic source files
-remain unchanged. This check uses no model inference.
+The complete native rule-fixture suite passes all 352 pairs across all 16 maps,
+with no failures or missing fixtures. This includes Go, JS/TS, Python, Java and
+PHP. These matching rules and the engine are unchanged by the latest map source
+revision. Both native integration tests also pass with that revision from the
+durable plugin, engine and map locations, with zero skips. They cover configured
+compiler context across all five families and PHP source capture through fresh
+and restarted scoped workers. The required consumer checks pass in order after
+importing the immutable source revision.
 
-The broader map unit run reports 18 Java-oracle assertion failures. An isolated
-20-test module reproduces exactly the same 18 cases on the previous map pin.
-The unchanged Java helper emits four pinned-JDK 27 removal warnings for
-`SourcePositions.getStartPosition` and `getEndPosition` at lines 604 and 614;
-these break exact-stderr assertions. Positive extraction returns its expected
-facts. Preserve those diagnostics and resolve the helper/test compatibility
-in the maps project; no wrapper suppression or test relaxation is part of
-this change.
+The initial preview's broader map unit run reports 18 Java-oracle assertion
+failures; the previous pin reproduces exactly the same cases. Four JDK 27 removal
+warnings from the old two-argument `SourcePositions` methods break exact-stderr
+assertions. The latest source replaces those four calls with the supported
+[tree-only APIs](https://docs.oracle.com/en/java/javase/27/docs/api/jdk.compiler/com/sun/source/util/SourcePositions.html).
+No wrapper diagnostic suppression or test relaxation is involved.
 
-The full map rule suite and remaining unit tests were still running at local
-activation. Combined with the incomplete engine core suite above, these are
-open release-qualification items. Local functional proof does not establish a
-green dependency release or a measured improvement in security findings.
+The corrected Java-oracle module passes all 21 tests, including a new regression
+for UTF-8 byte spans across files and synthetic constructor calls without source.
+A direct baseline/candidate comparison preserves stdout, span and shape files,
+and structured binding facts exactly; the obsolete-call warnings disappear.
+The pinned JDK requirement and binding protocol remain unchanged.
+
+The original broad unit run and a full check of the new source are separate from
+this targeted qualification. Do not report a green full dependency suite from
+the module results. The engine core suite also remains incomplete as described
+above. These functional checks do not establish a measured improvement in
+security findings. No model-quality comparison was resumed.

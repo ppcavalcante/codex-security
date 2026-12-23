@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "source": {
     "repository": "https://github.com/ppcavalcante/opengrep-semantic-maps",
-    "commit": "ef11c6cfb7fc9e277ea7b026ce0a0f1560b8eb13"
+    "commit": "2e9b7998405e0ab244f37798582b171cfa039609"
   },
   "engine": {
     "version": "1.30.0-semantic.2",
     "commit": "377607c30462efaaefde1eb6032e651d575f930c"
   },
-  "sha256": "24faab75236b2d36d581489531627b4cdc9e311b13c80c7c5f2fb402e3fd0f70",
+  "sha256": "126f6f0dad7d1135d79ab4a8f4333f4ddced9073e563e0000f1c38c5cf67559d",
   "parts": [
     "bundle.json.br.000",
     "bundle.json.br.001",
