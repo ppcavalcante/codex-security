@@ -22,6 +22,7 @@ import { build } from "esbuild";
 import { buildBundledPlugin } from "../scripts/build-plugin.mjs";
 import { defaultSeverityRubric } from "../src/default-severity-rubric.js";
 import { assertGeneratedPluginUntracked } from "../scripts/check-plugin-source.mjs";
+import { packageSmokeTimeouts } from "../scripts/package-smoke-timeouts.mjs";
 
 import { PLUGIN_ROOT } from "./plugin-root.js";
 import { readJson } from "./support/json.js";
@@ -140,185 +141,196 @@ describe("bundled plugin build", () => {
     expect(Buffer.from(defaultSeverityRubric)).toEqual(source);
   });
 
-  test("builds the MCP runtime from source without an npm launcher", async () => {
-    const root = join(await temporaryDirectory(), "plugin with spaces");
-    const sourceRepository = join(root, "repository");
-    const ordinarySource = join(sourceRepository, "plugins", "codex-security");
-    const manifestLength = join(
-      ordinarySource,
-      "mcp-app",
-      "package.json",
-    ).length;
-    const source =
-      process.platform === "win32"
-        ? ordinarySource + "p".repeat(Math.max(0, 263 - manifestLength))
-        : ordinarySource;
-    // The source build shares the host validation adapters with the SDK;
-    // the installed plugin still contains only self-contained runtime bundles.
-    const sharedSdk = join(sourceRepository, "sdk", "typescript");
-    await copyPaths(sdk, sharedSdk, ["src", "schemas", "package.json"]);
-    await symlink(
-      join(sdk, "node_modules"),
-      join(sharedSdk, "node_modules"),
-      "junction",
-    );
-
-    await copyPaths(plugin, source, [
-      "references/deep-scan",
-      "mcp-app",
-      "schemas",
-      "shared",
-      "plugin-files.json",
-      "scripts/codex_profile.mjs",
-      "scripts/codex_profile.d.mts",
-      "scripts/codex_session.mjs",
-      "scripts/codex_session.d.mts",
-      "scripts/skill_instructions.mjs",
-      "scripts/skill_instructions.d.mts",
-    ]);
-    // Expose the SDK locator through the server so the packaged loader supplies its real filename.
-    await appendFile(
-      join(source, "mcp-app/main.ts"),
-      '\nexport { bundledPluginRoot } from "../../../sdk/typescript/src/bundled-plugin.js";\n',
-    );
-    await symlink(
-      join(plugin, "mcp-app/node_modules"),
-      join(source, "mcp-app/node_modules"),
-      "junction",
-    );
-    const bin = join(root, "bin");
-    const launcher = process.platform === "win32" ? "npm.cmd" : "npm";
-    await writeFixture(
-      bin,
-      launcher,
-      process.platform === "win32" ? "@exit /b 91\r\n" : "#!/bin/sh\nexit 91\n",
-    );
-    if (process.platform !== "win32") await chmod(join(bin, launcher), 0o755);
-    if (process.platform === "win32") {
-      const manifest = join(source, "mcp-app", "package.json");
-      const pkg = JSON.parse(await readFile(manifest, "utf8"));
-      pkg.scripts.build += " && node scripts/record-build.mjs";
-      await writeFile(manifest, JSON.stringify(pkg));
-      await writeFixture(
-        source,
-        "mcp-app/scripts/record-build.mjs",
-        'import { writeFileSync } from "node:fs"; writeFileSync("build-receipt.json", JSON.stringify([process.env.NODE_RUN_SCRIPT_NAME, process.env.NODE_RUN_PACKAGE_JSON_PATH]));\n',
+  test(
+    "builds the MCP runtime from source without an npm launcher",
+    async () => {
+      const root = join(await temporaryDirectory(), "plugin with spaces");
+      const sourceRepository = join(root, "repository");
+      const ordinarySource = join(
+        sourceRepository,
+        "plugins",
+        "codex-security",
       );
-      await writeFixture(
-        root,
+      const manifestLength = join(
+        ordinarySource,
+        "mcp-app",
         "package.json",
-        JSON.stringify({ scripts: { build: 'node -e "process.exit(91)"' } }),
+      ).length;
+      const source =
+        process.platform === "win32"
+          ? ordinarySource + "p".repeat(Math.max(0, 263 - manifestLength))
+          : ordinarySource;
+      // The source build shares the host validation adapters with the SDK;
+      // the installed plugin still contains only self-contained runtime bundles.
+      const sharedSdk = join(sourceRepository, "sdk", "typescript");
+      await copyPaths(sdk, sharedSdk, ["src", "schemas", "package.json"]);
+      await symlink(
+        join(sdk, "node_modules"),
+        join(sharedSdk, "node_modules"),
+        "junction",
       );
-      await writeFixture(bin, "tsc.cmd", "@exit /b 92\r\n");
-    }
 
-    const destination = join(root, "mcp");
-    await writeFixture(destination, "helpers.mjs.br.part-000", "stale");
-    const buildArgs = [
-      join(source, "mcp-app", "scripts", "build_mcp_app.mjs"),
-      "--output",
-      destination,
-    ];
-    await execFileAsync("node", buildArgs, {
-      env: {
-        ...process.env,
-        PATH: [bin, process.env["PATH"]].filter(Boolean).join(delimiter),
-      },
-    });
+      await copyPaths(plugin, source, [
+        "references/deep-scan",
+        "mcp-app",
+        "schemas",
+        "shared",
+        "plugin-files.json",
+        "scripts/codex_profile.mjs",
+        "scripts/codex_profile.d.mts",
+        "scripts/codex_session.mjs",
+        "scripts/codex_session.d.mts",
+        "scripts/skill_instructions.mjs",
+        "scripts/skill_instructions.d.mts",
+      ]);
+      // Expose the SDK locator through the server so the packaged loader supplies its real filename.
+      await appendFile(
+        join(source, "mcp-app/main.ts"),
+        '\nexport { bundledPluginRoot } from "../../../sdk/typescript/src/bundled-plugin.js";\n',
+      );
+      await symlink(
+        join(plugin, "mcp-app/node_modules"),
+        join(source, "mcp-app/node_modules"),
+        "junction",
+      );
+      const bin = join(root, "bin");
+      const launcher = process.platform === "win32" ? "npm.cmd" : "npm";
+      await writeFixture(
+        bin,
+        launcher,
+        process.platform === "win32"
+          ? "@exit /b 91\r\n"
+          : "#!/bin/sh\nexit 91\n",
+      );
+      if (process.platform !== "win32") await chmod(join(bin, launcher), 0o755);
+      if (process.platform === "win32") {
+        const manifest = join(source, "mcp-app", "package.json");
+        const pkg = JSON.parse(await readFile(manifest, "utf8"));
+        pkg.scripts.build += " && node scripts/record-build.mjs";
+        await writeFile(manifest, JSON.stringify(pkg));
+        await writeFixture(
+          source,
+          "mcp-app/scripts/record-build.mjs",
+          'import { writeFileSync } from "node:fs"; writeFileSync("build-receipt.json", JSON.stringify([process.env.NODE_RUN_SCRIPT_NAME, process.env.NODE_RUN_PACKAGE_JSON_PATH]));\n',
+        );
+        await writeFixture(
+          root,
+          "package.json",
+          JSON.stringify({ scripts: { build: 'node -e "process.exit(91)"' } }),
+        );
+        await writeFixture(bin, "tsc.cmd", "@exit /b 92\r\n");
+      }
 
-    if (process.platform === "win32") {
-      const [script, manifest] = JSON.parse(
-        await readFile(join(source, "mcp-app", "build-receipt.json"), "utf8"),
+      const destination = join(root, "mcp");
+      await writeFixture(destination, "helpers.mjs.br.part-000", "stale");
+      const buildArgs = [
+        join(source, "mcp-app", "scripts", "build_mcp_app.mjs"),
+        "--output",
+        destination,
+      ];
+      await execFileAsync("node", buildArgs, {
+        env: {
+          ...process.env,
+          PATH: [bin, process.env["PATH"]].filter(Boolean).join(delimiter),
+        },
+      });
+
+      if (process.platform === "win32") {
+        const [script, manifest] = JSON.parse(
+          await readFile(join(source, "mcp-app", "build-receipt.json"), "utf8"),
+        );
+        expect(script).toBe("build");
+        expect(await realpath(manifest)).toBe(
+          await realpath(join(source, "mcp-app", "package.json")),
+        );
+        const pkg = JSON.parse(await readFile(manifest, "utf8"));
+        pkg.scripts.build = `node -e "require('node:fs').writeFileSync('bun-build-receipt', process.env.npm_lifecycle_event); process.exit(72)"`;
+        await writeFile(manifest, JSON.stringify(pkg));
+        await expect(
+          execFileAsync(process.execPath, buildArgs),
+        ).rejects.toThrow();
+        expect(
+          await readFile(join(source, "mcp-app", "bun-build-receipt"), "utf8"),
+        ).toBe("build");
+      }
+      expect(await files(destination)).toEqual(
+        shippedExact
+          .filter((path) => path.startsWith("mcp/"))
+          .map((path) => path.slice(4))
+          .sort(),
       );
-      expect(script).toBe("build");
-      expect(await realpath(manifest)).toBe(
-        await realpath(join(source, "mcp-app", "package.json")),
+      await writeFixture(root, ".codex-plugin/plugin.json", "{}");
+      expect(locatePlugin(join(destination, "server.mjs"))).toBe(
+        await realpath(root),
       );
-      const pkg = JSON.parse(await readFile(manifest, "utf8"));
-      pkg.scripts.build = `node -e "require('node:fs').writeFileSync('bun-build-receipt', process.env.npm_lifecycle_event); process.exit(72)"`;
-      await writeFile(manifest, JSON.stringify(pkg));
-      await expect(
-        execFileAsync(process.execPath, buildArgs),
-      ).rejects.toThrow();
-      expect(
-        await readFile(join(source, "mcp-app", "bun-build-receipt"), "utf8"),
-      ).toBe("build");
-    }
-    expect(await files(destination)).toEqual(
-      shippedExact
-        .filter((path) => path.startsWith("mcp/"))
-        .map((path) => path.slice(4))
-        .sort(),
-    );
-    await writeFixture(root, ".codex-plugin/plugin.json", "{}");
-    expect(locatePlugin(join(destination, "server.mjs"))).toBe(
-      await realpath(root),
-    );
-    const helper = await execFileAsync("node", [
-      join(destination, "helpers.mjs"),
-      "resolve-security-md",
-      "--repo",
-      root,
-      "--list",
-    ]);
-    expect(helper.stdout).toBe("[]\n");
-    expect(helper.stderr).toBe("");
-    const repository = await temporaryDirectory();
-    const policy = "Preserve this synthetic inherited security policy.";
-    await writeFixture(
-      repository,
-      "SECURITY.md",
-      `# Synthetic policy\n${policy}\n`,
-    );
-    const alias = join(await temporaryDirectory(), "plugin link");
-    await symlink(
-      root,
-      alias,
-      process.platform === "win32" ? "junction" : "dir",
-    );
-    await mkdir(join(root, "scripts"), { recursive: true });
-    await copyFile(
-      join(plugin, "scripts", "launch_codex_security_mcp"),
-      join(root, "scripts", "launch_codex_security_mcp"),
-    );
-    const node = (
-      await execFileAsync("node", ["--print", "process.execPath"])
-    ).stdout.trim();
-    const linkedHelper = join(alias, "mcp", "helpers.mjs");
-    const list = await execFileAsync(
-      process.platform === "win32" ? node : "/bin/sh",
-      [
-        ...(process.platform === "win32"
-          ? [linkedHelper]
-          : [join(alias, "scripts", "launch_codex_security_mcp"), "--helper"]),
+      const helper = await execFileAsync("node", [
+        join(destination, "helpers.mjs"),
+        "resolve-security-md",
+        "--repo",
+        root,
+        "--list",
+      ]);
+      expect(helper.stdout).toBe("[]\n");
+      expect(helper.stderr).toBe("");
+      const repository = await temporaryDirectory();
+      const policy = "Preserve this synthetic inherited security policy.";
+      await writeFixture(
+        repository,
+        "SECURITY.md",
+        `# Synthetic policy\n${policy}\n`,
+      );
+      const alias = join(await temporaryDirectory(), "plugin link");
+      await symlink(
+        root,
+        alias,
+        process.platform === "win32" ? "junction" : "dir",
+      );
+      await mkdir(join(root, "scripts"), { recursive: true });
+      await copyFile(
+        join(plugin, "scripts", "launch_codex_security_mcp"),
+        join(root, "scripts", "launch_codex_security_mcp"),
+      );
+      const node = (
+        await execFileAsync("node", ["--print", "process.execPath"])
+      ).stdout.trim();
+      const linkedHelper = join(alias, "mcp", "helpers.mjs");
+      const list = await execFileAsync(
+        process.platform === "win32" ? node : "/bin/sh",
+        [
+          ...(process.platform === "win32"
+            ? [linkedHelper]
+            : [
+                join(alias, "scripts", "launch_codex_security_mcp"),
+                "--helper",
+              ]),
+          "resolve-security-md",
+          "--repo",
+          repository,
+          "--list",
+        ],
+        { env: { ...process.env, CODEX_MCP_NODE_PATH: node, NODE_PATH: "" } },
+      );
+      expect(list.stdout).toBe('["SECURITY.md"]\n');
+      expect(list.stderr).toBe("");
+      const guidance = await execFileAsync(node, [
+        linkedHelper,
         "resolve-security-md",
         "--repo",
         repository,
-        "--list",
-      ],
-      { env: { ...process.env, CODEX_MCP_NODE_PATH: node, NODE_PATH: "" } },
-    );
-    expect(list.stdout).toBe('["SECURITY.md"]\n');
-    expect(list.stderr).toBe("");
-    const guidance = await execFileAsync(node, [
-      linkedHelper,
-      "resolve-security-md",
-      "--repo",
-      repository,
-      "--scope",
-      repository,
-      "--out",
-      "-",
-    ]);
-    expect(guidance.stdout).toContain(policy);
-    expect(guidance.stderr).toBe("");
+        "--scope",
+        repository,
+        "--out",
+        "-",
+      ]);
+      expect(guidance.stdout).toContain(policy);
+      expect(guidance.stderr).toBe("");
 
-    const imported = await execFileAsync(
-      "node",
-      [
-        "--input-type=module",
-        "--eval",
-        `
+      const imported = await execFileAsync(
+        "node",
+        [
+          "--input-type=module",
+          "--eval",
+          `
           import assert from "node:assert/strict";
           import { Worker } from "node:worker_threads";
           const helpersUrl = process.argv[1];
@@ -352,13 +364,15 @@ describe("bundled plugin build", () => {
           });
           assert.deepEqual(messages, ["imported"]);
         `,
-        pathToFileURL(join(destination, "helpers.mjs")).href,
-      ],
-      { cwd: root, env: { ...process.env, NODE_PATH: "" } },
-    );
-    expect(imported.stdout).toBe("");
-    expect(imported.stderr).toBe("");
-  });
+          pathToFileURL(join(destination, "helpers.mjs")).href,
+        ],
+        { cwd: root, env: { ...process.env, NODE_PATH: "" } },
+      );
+      expect(imported.stdout).toBe("");
+      expect(imported.stderr).toBe("");
+    },
+    packageSmokeTimeouts().commandTimeoutMs,
+  );
 
   test
     .skipIf(process.platform !== "win32")

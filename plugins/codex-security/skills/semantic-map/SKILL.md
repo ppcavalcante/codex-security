@@ -5,6 +5,8 @@ description: "Map or query the security-relevant structure of an authorized loca
 
 # Semantic map
 
+If your reader opens one skill at a time, use `$codex-security:security-references` for plugin files outside this skill.
+
 Read [Semantic source inventory](../../references/semantic-maps.md), then use the semantic-map MCP tools for the user's authorized target and scope. Report the saved inventory ID, source snapshot, selected maps, freshness, useful queries, and coverage limitations. Investigate source evidence before making any security claim. Preserve the active workflow's policy, permissions, investigation allowance, and output contract.
 
 For value and receiver questions, select a full exact file/function review with `includeControls:true`. Inspect available `valueSites` alongside call bindings and caller source: identify assignment destinations and explicit returned expressions, then follow exact call-result links and callee declarations where supported. Verify substitutions, order, branches and receiver identity in source. Preserve binding/dispatch gaps; a result-use syntax link does not prove propagated values or a field mutation at runtime.

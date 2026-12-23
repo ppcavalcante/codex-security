@@ -11,7 +11,7 @@ node sdk/typescript/scripts/import-semantic-maps.mjs /path/to/opengrep-semantic-
 pnpm --dir sdk/typescript run build:plugin
 ```
 
-The importer reads Git objects from the supplied local checkout. It runs no dependency build scripts and makes no network requests. Pattern-only package consumers do not need that checkout, Python, jq, Bash, or an OCaml toolchain. The optional local JS/TS compiler proof uses separately configured pinned oracle dependencies; see [the semantic-maps guide](../../../sdk/typescript/docs/semantic-maps.md#local-compiler-proof).
+The importer reads Git objects from the supplied local checkout. It runs no dependency build scripts and makes no network requests. Pattern-only package consumers do not need that checkout, Python, jq, Bash, or an OCaml toolchain. Optional compiler context uses separately configured pinned oracle dependencies; see [Semantic source inventory](../references/semantic-maps.md).
 
 Install the exact Opengrep version in the manifest separately and put its executable on PATH, outside the target repository. Use its native distribution for macOS, Linux, or Windows; on Windows retain its companion DLLs beside `opengrep.exe`. The MCP status tool reports missing or mismatched installations. No engine is downloaded or updated during a scan.
 

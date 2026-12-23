@@ -199,6 +199,7 @@
     "skills/security-scan/references/scoped-paths.md",
     "skills/security-scan/references/sdk-files.md",
     "skills/semantic-map/SKILL.md",
+    "skills/semantic-map/agents/openai.yaml",
     "skills/threat-model/SKILL.md",
     "skills/threat-model/agents/openai.yaml",
     "skills/threat-model-visualize/SKILL.md",

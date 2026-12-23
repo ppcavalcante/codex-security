@@ -1,0 +1,4 @@
+interface:
+  display_name: "Semantic Map"
+  short_description: "Inspect source relationships and mapping coverage"
+  default_prompt: "Use $semantic-map to inspect source relationships in the authorized local repository and report evidence and coverage limitations."
