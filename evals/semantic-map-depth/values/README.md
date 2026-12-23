@@ -44,6 +44,9 @@ The reusable helpers live here, outside generated build output:
   during an actor, without serializing configuration values. Actual provider,
   model, effort and permissions still require owned-session verification; a
   whole-file hash change alone does not identify a treatment change.
+  An actor can declare `disabledMcpServers` to disable unrelated configured MCP
+  servers for that child process, keeping connected data outside the study's
+  tool conditions without editing shared settings.
 - `preparation.mts` exports `prepareCondition(run, output)` using the exact frozen
   plugin launcher and five base maps. Its output preserves coverage gaps and
   preparation timing. A study can declare matched `selectionPaths` through the

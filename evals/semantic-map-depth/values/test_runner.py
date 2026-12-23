@@ -54,6 +54,16 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':7,'output_toke
             run_actor(self.root, self.actor)
         self.assertFalse((self.root / "test-execution.json").exists())
 
+    def test_unrelated_mcp_is_disabled_only_at_the_child_boundary(self):
+        self.actor["disabledMcpServers"] = ["synthetic-connected-service"]
+        with self.fake.open("a") as stream:
+            stream.write("\nassert 'mcp_servers={\"synthetic-connected-service\"={\"enabled\"=false}}' in sys.argv\n")
+        record = run_actor(self.root, self.actor)
+        self.assertEqual(record["status"], "completed")
+        self.assertTrue(record["sharedConfigUnchanged"])
+        self.assertEqual(record["changedTopLevelSettings"], [])
+        self.assertNotIn("mcp_servers", (self.root / "config.toml").read_text())
+
     def test_failed_turn_does_not_read_final_response(self):
         self.fake.write_text("""#!/usr/bin/env python3
 import json

@@ -55,6 +55,9 @@ def run_actor(directory, actor):
                   "-c", "projects=" + toml_inline({actor["targetPath"]: {"trust_level": "trusted"}}),
                   "-c", "model_reasoning_effort=" + json.dumps(actor["effort"]),
                   "-c", 'approval_policy="never"']
+    if actor.get("disabledMcpServers"):
+        arguments += ["-c", "mcp_servers=" + toml_inline({
+            name: {"enabled": False} for name in actor["disabledMcpServers"]})]
     command = [actor["codexExecutable"], "--no-daemon", *arguments, "exec",
                "--model", actor["model"], "--sandbox", "read-only", "--no-subagents",
                "--json", "--output-schema", actor["schemaPath"],

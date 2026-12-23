@@ -6,6 +6,12 @@ functional fixtures are not model-quality results. The new
 [held-out quality experiment](holdout/README.md) separates the regular plugin,
 the current fork without binding output, and the same fork with bindings.
 
+The separate [cross-file source reasoning benchmark](reasoning/README.md) uses
+twenty synthetic functional questions, equally weighted across the five
+families. It adds review-hash-bound source assessment, explicit question-scope
+checks and separate reporting for same-model judgment. Its results do not
+measure vulnerability discovery or real-world security effectiveness.
+
 Two controlled corpora are available. The original named-function corpus below
 calibrates basic control reasoning. The [multi-file discovery corpus](#multi-file-discovery-corpus)
 removes supplied function locations and adds dispatch, substitutions, resource

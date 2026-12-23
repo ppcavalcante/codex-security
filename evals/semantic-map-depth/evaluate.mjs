@@ -82,6 +82,9 @@ export function evaluateDepthReviews(
   reviews,
   sources,
   adjudications = [],
+  {
+    claimScope = "the fixture's filename operand under explicit assumptions",
+  } = {},
 ) {
   const records = cases.map((testCase) => {
     const matching = reviews.filter((row) => row.caseId === testCase.id);
@@ -239,7 +242,7 @@ export function evaluateDepthReviews(
     limitations: [
       "An exact quotation proves source provenance, not that the explanation follows from it.",
       "Required reasoning fields measure declared coverage. Semantic assessments and reviewer independence are supplied attestations, not verified by this helper.",
-      "Labels concern the fixture's filename operand under explicit assumptions, not vulnerabilities, filesystem containment, deployment impact or real-world recall.",
+      `Labels concern ${claimScope}, not vulnerabilities, filesystem containment, deployment impact or real-world recall.`,
       "Do not compare hand-written or scripted responses as if they were measured model runs. Token usage and time require actual run receipts.",
     ],
   };
