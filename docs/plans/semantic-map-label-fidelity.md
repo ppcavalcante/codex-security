@@ -83,8 +83,33 @@ coverage and the dependency's existing regressions before changing source pins.
 
 ## Current status
 
-The mechanism is reproduced and documented. No engine fix, rule-source fix,
-bundle regeneration, dependency pin change, or corrected-release claim is made
-here. The installed plugin retains its recorded engine and map snapshot. Local
-comparison reports must disclose the limitation and inspect original source
-before drawing conclusions from an API label.
+The exact pinned engine source was recovered from an earlier build directory
+and cloned into an isolated checkout outside generated output. A parser
+candidate preserves a grouped property callable as its own AST form and keeps
+it distinct from a method. Generic invocation matching retains the original
+callee and arguments without creating a named `call_user_func` operation.
+The existing map generator's function-matching contract excludes dynamic
+callees; preserving that distinction belongs in the engine rather than a
+wrapper filter.
+
+Three new engine regression pairs fail on the baseline and pass on the
+candidate. All 311 existing five-family rule annotation pairs produce identical
+results; six failures are present in both versions. All 54 matches from the
+frozen five-family map/syntax fixture are unchanged, apart from engine
+fingerprints. These are bounded functional checks, not the complete engine test
+suite or an analysis-quality result.
+
+An experimental process-only override also delivers eight property invocations
+through the installed plugin, preserving grouped callee source and empty,
+positional, named, and spread argument syntax. Scoped fresh/restarted workers
+retain the same evidence. Static callable identity and dataflow remain unknown.
+Existing namespaced-shadow, fully qualified uppercase API-pattern, and
+first-class-callable limitations are not repaired by this candidate.
+
+The candidate is ready for dependency-owner review. It has not been installed
+as the default, published, assigned a new release version, or used to change
+engine/map pins. Its prototype binary still reports the base version and must
+not be mistaken for an approved release. The installed plugin retains the
+original limitation until an explicitly versioned engine and matching map
+revision are qualified and adopted. No wrapper-side filtering, bundle rewrite,
+or optimizer change is introduced here.
