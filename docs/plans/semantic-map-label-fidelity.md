@@ -106,10 +106,24 @@ retain the same evidence. Static callable identity and dataflow remain unknown.
 Existing namespaced-shadow, fully qualified uppercase API-pattern, and
 first-class-callable limitations are not repaired by this candidate.
 
-The candidate is ready for dependency-owner review. It has not been installed
-as the default, published, assigned a new release version, or used to change
-engine/map pins. Its prototype binary still reports the base version and must
-not be mistaken for an approved release. The installed plugin retains the
-original limitation until an explicitly versioned engine and matching map
-revision are qualified and adopted. No wrapper-side filtering, bundle rewrite,
-or optimizer change is introduced here.
+A separate local release candidate now reports `1.30.0-semantic.2`. Its
+engine source is `377607c30462efaaefde1eb6032e651d575f930c`, and the matching
+map source is `ef11c6cfb7fc9e277ea7b026ce0a0f1560b8eb13`. The importer regenerates
+the bundle from that immutable map revision; the 16 maps and API vocabulary
+are unchanged. Only source and engine provenance change. No wrapper-side
+filtering or optimizer change is introduced.
+
+The versioned binary passes the three parser regressions. Native MCP tests
+also pass for the five-language configured inventory and for PHP grouped
+property calls, preserving source hashes and original empty, positional, and
+spread arguments in fresh and restarted scoped workers. The worker-launch
+suite passes all 39 tests. These are functional results, not evidence of more
+or better security findings.
+
+The broad engine test attempt is incomplete. It records 4,497 passing test
+markers, an unavailable `libev_init` backend, and a stopped live-registry fetch
+test that remained in a connect/exception loop. An independent registry HTTP
+probe succeeded. The broad suite must not be reported as passing or the
+registry as unavailable. The release candidate remains local and unpublished;
+installation and remaining map qualification are recorded separately from
+these source changes.

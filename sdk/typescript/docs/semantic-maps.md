@@ -20,13 +20,15 @@ a recorded local guard. Full results retain API labels, code, and locations.
 Codex then reads the source, callers, and applicable controls to assess the lead.
 
 Map API labels come from matching-rule metadata and are distinct from compiler
-resolution facts. The pinned PHP engine lowers `($object->callback)()` into an
-internal `call_user_func` expression; its API rule can therefore match code that
-does not literally call that function. File-level optimization can affect these
-matches. Inspect the written expression and available compiler evidence before
-claiming a concrete API identity. The [label-fidelity investigation](../../../docs/plans/semantic-map-label-fidelity.md)
-records the reproduction and pending dependency-owner correction; disabling the
-optimizer is not an accuracy fix.
+resolution facts. The engine pinned by this revision preserves a grouped PHP
+property invocation such as `($object->callback)()` as a dynamic callable,
+including its written callee and original arguments. Earlier
+`1.30.0-semantic.1` builds lowered it to an internal `call_user_func` expression,
+which could create an incorrect named API label. The
+[label-fidelity investigation](../../../docs/plans/semantic-map-label-fidelity.md)
+records that correction and the remaining alias, namespace, and callable
+limitations. Inspect the written expression and available compiler evidence
+before claiming a concrete API identity.
 
 These joins use function co-location, not proven dataflow or a complete call
 graph. A guard may be enforced by middleware outside the function, and a local
@@ -47,8 +49,9 @@ with this fork. Source publication and license/notice packaging remain pending.
 Use the Node versions supported by the SDK package. Provide the exact Opengrep
 version recorded in the bundled manifest's `engine.version` and place its
 executable on PATH outside the target checkout. The current local proof uses
-**1.30.0-semantic.1**, a qualified build with the required semantic output;
-ordinary 1.30.0 does not satisfy this manifest. Provision that build separately;
+**1.30.0-semantic.2**, a locally built release candidate with the required
+semantic output and PHP property-callable correction; ordinary 1.30.0 and
+`1.30.0-semantic.1` do not satisfy this manifest. Provision that build separately;
 this checkout does not provide a public binary download. Keep companion DLLs
 beside `opengrep.exe` on Windows. The mapping runtime does not install or update
 the executable. Local marketplace updates must preserve existing operator-owned

@@ -75,6 +75,95 @@ const statusName = "get_codex_security_semantic_map_status",
   buildName = "build_codex_security_semantic_map",
   queryName = "query_codex_security_semantic_map";
 
+test("pinned PHP engine preserves property callables and original arguments across worker restarts", async (t) => {
+  const privateState = path.join(root, "php-property-callable-state");
+  const parent = await connect(false, privateState);
+  const files = {
+    "property-mixed.php":
+      "<?php\nfunction property_mixed($object, $value) {\n  call_user_func($value);\n  ($object->callback)($value);\n  (($object->callback))();\n  ($object->callback)(...$value);\n  $object->callback($value);\n}\n",
+    "property-only.php":
+      "<?php\n// UTF-8 before the calls: éλ\nfunction property_only($object, $value) {\n  ($object->callback)($value);\n  (($object->callback))();\n  ($object->callback)(...$value);\n}\n",
+  };
+  try {
+    const status = await call(parent, statusName, { targetPath: repo });
+    if (!status.engine.available) {
+      t.skip("Native pinned Opengrep is not installed on PATH.");
+      return;
+    }
+    for (const [file, text] of Object.entries(files))
+      await writeFile(path.join(repo, file), text);
+    const built = await call(parent, buildName, {
+      targetPath: repo,
+      paths: Object.keys(files),
+    });
+    const named = await call(parent, queryName, {
+      targetPath: repo,
+      inventoryId: built.inventoryId,
+      path: "property-mixed.php",
+    });
+    const apiPoints = named.results.filter(
+      (point: any) => point.labels.api === "standard.call_user_func",
+    );
+    assert.equal(apiPoints.length, 1);
+    assert.ok(apiPoints[0].code.includes("call_user_func($value)"));
+    for (const [file, text] of Object.entries(files)) {
+      const options = {
+        targetPath: repo,
+        inventoryId: built.inventoryId,
+        kind: "resolutions",
+        path: file,
+        function:
+          file === "property-mixed.php" ? "property_mixed" : "property_only",
+        includeControls: true,
+      };
+      const verify = (reply: Record<string, any>) => {
+        const context = reply.functionContexts[0];
+        assert.ok(context.source.code.includes("$object->callback"));
+        assert.equal(
+          context.source.fileSha256,
+          createHash("sha256").update(text).digest("hex"),
+        );
+        const properties = context.callSites.filter((site: any) =>
+          site.source.code.startsWith("("),
+        );
+        assert.equal(properties.length, 3);
+        assert.deepEqual(
+          properties.map((site: any) => site.callee.code),
+          [
+            "($object->callback)",
+            "(($object->callback))",
+            "($object->callback)",
+          ],
+        );
+        assert.equal(properties[0].argumentCapture.state, "captured");
+        assert.equal(properties[0].argumentCapture.span.code, "$value");
+        assert.equal(properties[1].argumentCapture.state, "empty");
+        assert.equal(properties[2].argumentCapture.state, "captured");
+        assert.equal(properties[2].argumentCapture.span.code, "...$value");
+      };
+      verify(await call(parent, queryName, options));
+      const workerScope = path.join(root, `${file}.scope.json`);
+      await writeFile(
+        workerScope,
+        JSON.stringify({ paths: [file], filePaths: [file], excludePaths: [] }),
+      );
+      for (let restart = 0; restart < 2; restart++) {
+        const worker = await connect(true, privateState, workerScope);
+        try {
+          verify(await call(worker, queryName, options));
+        } finally {
+          await worker.close();
+        }
+      }
+      assert.equal(await readFile(path.join(repo, file), "utf8"), text);
+    }
+  } finally {
+    for (const file of Object.keys(files))
+      await rm(path.join(repo, file), { force: true });
+    await parent.close();
+  }
+});
+
 async function preparationFinished(state: string, id: string) {
   return new Promise<void>((resolve, reject) => {
     const directory = path.join(state, "semantic-maps/preparations");
