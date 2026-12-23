@@ -146,10 +146,10 @@ compiler context across all five families and PHP source capture through fresh
 and restarted scoped workers. The required consumer checks pass in order after
 importing the immutable source revision.
 
-The initial preview's broader map unit run reports 18 Java-oracle assertion
-failures; the previous pin reproduces exactly the same cases. Four JDK 27 removal
-warnings from the old two-argument `SourcePositions` methods break exact-stderr
-assertions. The latest source replaces those four calls with the supported
+The initial preview's full map unit run completed 862 tests with 285 skips and
+only the 18 known Java-oracle assertion failures; the previous pin reproduces
+exactly the same cases. Four JDK 27 removal warnings from the old two-argument
+`SourcePositions` methods break exact-stderr assertions. The latest source replaces those four calls with the supported
 [tree-only APIs](https://docs.oracle.com/en/java/javase/27/docs/api/jdk.compiler/com/sun/source/util/SourcePositions.html).
 No wrapper diagnostic suppression or test relaxation is involved.
 
@@ -159,8 +159,8 @@ A direct baseline/candidate comparison preserves stdout, span and shape files,
 and structured binding facts exactly; the obsolete-call warnings disappear.
 The pinned JDK requirement and binding protocol remain unchanged.
 
-The original broad unit run and a full check of the new source are separate from
-this targeted qualification. Do not report a green full dependency suite from
-the module results. The engine core suite also remains incomplete as described
+The completed original unit run and a full rerun of the corrected source are
+separate from this targeted qualification. Do not report a green full dependency
+suite from the module results. The engine core suite also remains incomplete as described
 above. These functional checks do not establish a measured improvement in
 security findings. No model-quality comparison was resumed.
