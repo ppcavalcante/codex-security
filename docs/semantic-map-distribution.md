@@ -1,16 +1,21 @@
 # Semantic-map ownership and distribution
 
-## Recommendation: separate source, bundled runtime artifacts
+## Separate source, bundled runtime artifacts
 
-Maintain OpenSemantic Maps as its own open-source project and include a pinned,
-generated snapshot in this fork. Open-sourcing the source and shipping the
-artifacts solve different needs and can be done together. This is a proposed
-release model; it does not publish the source or select its license.
+OpenSemantic Maps is independently maintained as a shared dependency for
+multiple products. This fork consumes a pinned, generated snapshot. Source
+publication and packaging its actual license and notices remain separate from
+this consumer integration.
 
-The map project should own its API vocabulary, role/facet definitions, map
-sources, generators, coverage data, compiler-oracle sources, and their tests.
-Codex Security should own workflow integration, authorized source capture,
+The map project owns its API vocabulary, role/facet definitions, map sources,
+generators, coverage data, compiler-oracle sources, tests and accepted engine
+pin. Engine changes belong in the independently maintained engine project.
+Codex Security owns workflow integration, authorized source capture,
 normalization, queries, review handoff, and finding/report contracts.
+
+Make map, oracle and engine-pin changes in those canonical repositories, then
+import reviewed immutable revisions here. Historical consumer qualification
+clones and patch files are evidence, not parallel maintenance sources.
 
 Keeping those responsibilities separate makes the maps reusable in other tools
 and gives them an independent release cycle. It also keeps the fork's changes
@@ -51,9 +56,9 @@ for each authorized target and are not part of the shipped map dependency.
 The map owner has authorized publishing this fork with its bundled generated
 rules and vocabulary while preparing the separate source project for open
 source. Publishing this snapshot does not change the source repository's
-visibility or establish a license for that dependency.
+visibility or establish published license terms for that snapshot.
 
-The map owner needs to choose and publish the source license and actual
+The map owner needs to publish the source license and actual
 third-party notices. Generated rules, compiler-oracle code, and any redistributed
 support files need terms that permit their intended distribution. Package those
 actual license and notice files with the artifacts. Do not infer a dependency's
@@ -63,6 +68,15 @@ Public source release, this fork's publication, and package distribution are
 separate actions. Source publication and license/notice packaging remain
 pending; do not describe the dependency as an already released open-source
 package. The existing semantic-maps checkout remains independently maintained.
+
+The current consumer preview pins a local `1.30.0-semantic.2` engine candidate.
+Moving to a reviewed source release using stock Opengrep `1.30.0` changes the
+PHP grouped property-call behavior. The preview's parser-correction checks do
+not qualify stock behavior, and the earlier stock/shared-matcher corpus
+comparison predates that correction. Import the reviewed source release and
+its selected engine together. Keep historical preview receipts under their
+original pins; do not silently substitute an engine or carry its qualification
+onto a new pin.
 
 Once source releases exist, consume reviewed releases by immutable revision and
 digest, document the required engine/toolchain versions, and verify packaged

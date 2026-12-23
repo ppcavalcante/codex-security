@@ -81,6 +81,23 @@ the claim. Treat those five conclusion labels as ambiguous for comparative
 quality assessment. Preserve this corpus version; clarify the quantifier before
 freezing a future study rather than rewriting the original experiment.
 
+`fixture-v2.mjs` provides that scope correction as a separate calibration task.
+Its twenty case IDs have a `v2-` prefix, and `prepareReasoningFixtureV2` writes
+a versioned `corpus.json`, corrected task/questions and their hashes into a
+fresh target. Use `reasoningCasesV2` with the existing evaluator and assessment
+helpers; keep `authorReferenceReviewsV2` in the trusted harness. The
+application's callback binding is fixed but unavailable; supported/dismissed
+concern that actual application, and different compatible fixed applications
+can leave a conclusion unresolved. Reference examples attribute writes to the
+writer helper rather than the pure callback. Program bytes, family weights
+and required source anchors are unchanged. V1 responses and results cannot be
+reused as v2 reviews. This correction is neither a harder corpus nor an
+independently authored study, and no new model outcome follows from its tests.
+
+Use the [authoring brief](AUTHORING.md) to prepare a separate, harder functional
+corpus before another depth comparison. Keep case authorship, source reference
+review and final reviewer assessment visible as distinct responsibilities.
+
 Run the local harness checks from the repository root:
 
 ```sh

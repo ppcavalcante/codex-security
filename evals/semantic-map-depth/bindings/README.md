@@ -1,9 +1,10 @@
 # Static binding qualification
 
-This is a compiler experiment and a shared evidence contract. It does not
-replace the installed semantic-map oracles or add bindings to production MCP
-responses. Keep the existing dependency pins until the established oracles
-emit and qualify this information.
+This directory retains the original compiler experiment and shared evidence
+contract. The local consumer preview now consumes protocol 1 sidecars from
+the established oracle candidates, as described below. The experimental adapters
+remain qualification tools; they are not another installed analysis runtime.
+Local delivery qualification is separate from acceptance of a dependency release.
 
 `fixture.mjs` prepares neutral source for Go, JS/TS, Python, Java and PHP. Each
 family tests imported declaration identity, reversed positional arguments, two
@@ -76,10 +77,10 @@ same.
 including exact actual/formal source text and scope filtering. It is an author
 qualification assertion, not an independent analysis-quality verdict.
 
-## Promotion gate
+## Production acceptance contract
 
-Port these facts into the established semantic-map oracle outputs across all
-five families. Do not ship the experimental adapters as a second analysis
+Production integration uses the established semantic-map oracle outputs across
+all five families. Do not ship the experimental adapters as a second analysis
 runtime in the thin wrapper. Preserve existing API rows and Go declaration
 references, with a versioned binding sidecar and explicit backend capability.
 Qualify exact byte joins, scope/test filtering, historical data and fresh/resumed
@@ -99,6 +100,11 @@ handoff to the separate semantic maps repository; no external publication is
 implied. The isolated candidate commit is
 `aff14ca36b49210fffd36c0786be7177cc72c5b5`. Map classifications, rules and coverage
 are unchanged by the patch.
+
+This patch is historical handoff evidence, not a maintenance source. Make new
+oracle changes in the canonical OpenSemantic Maps repository, then consume a
+reviewed revision. Do not apply this old-base patch to an owner's current tree
+or change the engine pin in a qualification clone.
 
 `qualifyProductionOracles` in `qualify-oracles.mjs` accepts a trusted dependency
 checkout, an existing qualified toolchain object and an output directory. It

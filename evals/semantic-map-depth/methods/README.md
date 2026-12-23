@@ -19,3 +19,8 @@ qualified compiler implementations, not another runtime in the wrapper. These
 fixtures establish evidence retrieval behavior, not runtime dispatch, value
 propagation, model answer quality or improved vulnerability recall. Keep frozen
 real-source questions and reference explanations separate from these fixtures.
+
+The retained `production-oracles.patch` is historical handoff evidence for the
+consumer's method candidate. New oracle changes belong in canonical OpenSemantic
+Maps source. Qualify and import a reviewed revision rather than maintaining or
+reapplying this patch to newer source.

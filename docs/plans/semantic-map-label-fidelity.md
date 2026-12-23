@@ -146,9 +146,13 @@ and restarted scoped workers. The required consumer checks pass in order after
 importing the immutable source revision.
 
 The initial preview's full map unit run completed 862 tests with 285 skips and
-only the 18 known Java-oracle assertion failures; the previous pin reproduces
-exactly the same cases. Four JDK 27 removal warnings from the old two-argument
-`SourcePositions` methods break exact-stderr assertions. The latest source replaces those four calls with the supported
+18 Java-oracle assertion failures. These came from the consumer's binding
+producer changes: `aff14ca` introduced four two-argument `SourcePositions`
+calls, and `363ad96` retained them. Their JDK 27 removal warnings break
+exact-stderr assertions. Reproducing the failures on the preceding consumer
+pin does not make them failures in the original upstream map source, which
+already used the one-argument forms. Source `2e9b799` corrects the four new
+calls to the supported
 [tree-only APIs](https://docs.oracle.com/en/java/javase/27/docs/api/jdk.compiler/com/sun/source/util/SourcePositions.html).
 No wrapper diagnostic suppression or test relaxation is involved.
 
