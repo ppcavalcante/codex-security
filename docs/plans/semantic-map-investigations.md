@@ -379,7 +379,6 @@ unchanged. The full comparison remains gated on two valid sealed outcomes under
 permitted upstream access; the local engine qualification and installation
 proof remain separate completed results.
 
-
 ## Selected function source slice
 
 A completed matched local pair demonstrated ready-map navigation and one
@@ -403,7 +402,6 @@ matched audit must measure whether the model actually replaces repeated source
 reads, retains broader review and records useful source-backed decisions;
 returned function text alone does not establish quality or savings.
 
-
 The source-delivery slice is implemented and locally checked. Fourteen source
 tests pass, including historical source and scope on restart; built MCP tests
 also deliver the captured body through scoped and restarted worker processes.
@@ -413,7 +411,6 @@ complete point records, and has been installed and checked through both native
 cache launchers. Existing sessions load the update on a new session. Measure
 actual model adoption in a fresh matched audit next; no savings or finding-quality
 improvement is claimed from delivery tests.
-
 
 ## Express route and callback context
 
@@ -457,7 +454,6 @@ route-context adoption, caller/middleware source work, complete model usage and
 elapsed time. Functional relationship delivery does not establish a performance
 or finding-quality improvement. Dynamic relationships, global middleware and
 router mounts remain explicit source-review work.
-
 
 ## Depth-first evaluation checkpoint
 

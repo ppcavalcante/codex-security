@@ -2016,7 +2016,7 @@ function workspaceResult(workspace: WorkspaceState, scanId?: unknown) {
 }
 
 const standardAccessGuidance =
-  "For a ChatGPT-backed scan, follow the optional account check in the plugin's references/access-advisory.md before review. A not_granted advisory concerns protected ChatGPT-backed results, not access to local CLI results, and never gates a local scan. Continue unless an actual execution or policy denial occurs. Skip the advisory for Amazon Bedrock or API-key-only scans.";
+  "For a ChatGPT-backed scan, follow the optional account check in the plugin's references/access-advisory.md before review. A not_granted advisory concerns protected ChatGPT-backed results, not access to local CLI results, and never gates a local scan. Continue unless an actual execution or policy denial occurs. Skip it for Amazon Bedrock or API-key-only scans.";
 const deepScanWaitGuidance =
   "For status requests, report this saved progress. During a scan, wait for the coordinator. " +
   "If disconnected, rejoin in the owning thread with start_codex_security_deep_scan using the same scanId and any issued handoffClaimToken. " +

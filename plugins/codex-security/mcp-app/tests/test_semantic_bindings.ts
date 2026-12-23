@@ -371,9 +371,6 @@ for (const language of ["go", "javascript", "python", "java", "php"]) {
       captured,
       provenance,
     );
-    const outerBinding = bindings.find(
-      (row: any) => row.call.file === captured[0].file,
-    );
     const innerBinding = bindings.find(
       (row: any) => row.call.file === captured[1].file,
     );

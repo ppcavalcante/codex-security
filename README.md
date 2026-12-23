@@ -1,4 +1,52 @@
-# Codex Security
+# Codex Security with Semantic Maps
+
+This experimental fork adds semantic-map evidence to Codex Security so agents
+can investigate more of the relevant code, trace cross-file behavior, and test
+whether an apparent security issue survives its surrounding controls. The goal
+is deeper, better-supported analysis. Tokens and elapsed time are measured as
+costs; reducing them is not the primary objective.
+
+## What the fork adds
+
+OpenSemantic Maps supplies an API vocabulary and generated rules for Go,
+Python, Java, JavaScript/TypeScript, and PHP. A pinned Opengrep executable applies
+those rules to an authorized source snapshot. The plugin exposes the resulting
+inventory through MCP, so Codex can navigate source locations and inspect
+function bodies, local checks, calls, assignments, returns, and available
+compiler-backed declaration and caller context.
+
+Codex uses this evidence to select questions, follow callers and wrappers, and
+look for counterevidence before validating a finding. Queries retain source
+hashes, provenance, scope, coverage gaps, and unresolved relationships. These
+records are investigation aids: API matches, nearby guards, and declaration
+candidates do not prove a vulnerability, effective protection, or runtime
+reachability.
+
+The tools are available to workflows in an enabled plugin session. Managed scan
+workflows can prepare and share an inventory with fresh and resumed discovery
+workers; other tasks can query one when useful. Availability does not imply
+that every task uses mapping. The integration remains experimental, and current
+functional comparisons do not establish a general analysis-quality advantage.
+
+## Use this fork
+
+Follow the [semantic-maps setup and workflow guide](sdk/typescript/docs/semantic-maps.md)
+to build and install this fork's plugin. It includes a pinned generated map
+bundle; normal use does not require the semantic-maps source checkout. Provide
+the exact qualified Opengrep build recorded in the bundle manifest separately.
+Compiler-assisted context additionally requires the configured toolchains
+specified in that guide. Local qualification is currently on macOS; Linux and
+Windows release qualification remains work to do.
+
+The upstream npm installation instructions below install the upstream published
+package. Use the fork's build/local-marketplace instructions for this integration.
+
+Our proposed distribution model is to maintain semantic maps as a separate
+open-source project and ship its reviewed, versioned generated artifacts here.
+Publication, licensing, and portable dependency distribution are still pending;
+see [semantic-map ownership and distribution](docs/semantic-map-distribution.md).
+
+## Upstream Codex Security
 
 Codex Security is an open-source application security harness for finding,
 validating, and fixing vulnerabilities in your code. You can use it in Codex,

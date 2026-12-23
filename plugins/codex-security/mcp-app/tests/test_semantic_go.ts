@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 import type {
   Inventory,
   MapDefinition,
-  GoCall,
   FunctionSource,
 } from "../src/semantic-maps/types.ts";
 import { importSource } from "./import-module.ts";
@@ -220,7 +219,7 @@ test("Go oracle retains native literal, field-key and parameter-signature declar
 test("Go compiler does not follow local replacements outside captured input or run without a captured module", async () => {
   const options = await fixture("outside");
   let oracleRuns = 0;
-  const execute = async (command: string, args: string[]) => {
+  const execute = async (_command: string, args: string[]) => {
     if (args[0] === "env") return { code: 0, stdout: "go1.26.6", stderr: "" };
     if (args[0] === "mod")
       return {

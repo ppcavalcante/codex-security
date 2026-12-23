@@ -29,6 +29,10 @@ An enabled plugin exposes its tools to ordinary Codex workflows. Automatic
 preparation applies to the managed workflows described below; tool availability
 alone does not mean every Codex task invokes mapping or every reviewer uses it.
 
+The proposed [ownership and distribution model](../../../docs/semantic-map-distribution.md)
+keeps map source in a separate project and bundles a pinned generated snapshot
+with this fork. Source publication and license/notice packaging remain pending.
+
 ## Install the dependencies
 
 Use the Node versions supported by the SDK package. Provide the exact Opengrep

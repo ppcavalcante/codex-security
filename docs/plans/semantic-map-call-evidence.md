@@ -285,7 +285,6 @@ result links. The shared regression covers this admission rule in every family,
 and a native JavaScript case qualifies the observed matcher behavior. This is a
 source-capture limit, not a propagated value or an inferred field write.
 
-
 ## Focused review capture context
 
 The localized value-evidence comparison reached its source-obligation ceiling in

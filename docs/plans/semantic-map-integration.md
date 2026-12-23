@@ -8,7 +8,8 @@ queryable inventory of security-relevant source locations. Points of interest
 dataflow, effective sanitizer, or enforced guard.
 
 The local prototype includes host-driven preparation, immutable reuse and refresh,
-shared worker seeds, report provenance, and JS/TS compiler overlays. Native
+shared worker seeds, report provenance, and configured compiler context for Go,
+Python, Java, JS/TS, and PHP. Native
 company platform qualification and CI automation follow the local proof.
 
 Decisions confirmed by the user:
@@ -94,11 +95,12 @@ flowchart TD
 - [x] 4. Workflow adoption and distribution: shared reference, discoverable
       skill, Standard/diff/Deep/discovery/triage/fix/verification guidance, plugin
       manifest and generated reference copies, installed-package smoke.
-- [x] 5. Local workflow integration and JS/TS compiler proof: automatic preparation,
-      cache/reuse/refresh, shared fresh/resumed discovery context, host-owned report
-      provenance, and the pinned Node/Express oracle plus generated overlays.
-      Other language compiler oracles and a portable compiler distribution remain
-      follow-on work; do not transfer overlay-assisted recall to pattern-only scans.
+- [x] 5. Local workflow integration and configured compiler proofs: automatic
+      preparation, cache/reuse/refresh, shared fresh/resumed discovery context,
+      host-owned report provenance, and captured compiler context for Go, Python,
+      Java, JS/TS, and PHP. Resolution remains partial. Portable toolchain
+      distribution remains follow-on work; do not transfer compiler-assisted
+      coverage measurements to pattern-only scans.
 - [ ] 6. Company release qualification: native engine smoke on each supported
       OS/architecture, source notices/license review before publication, pinned
       install instructions, a reproducible package and maintainer handoff.
@@ -117,7 +119,8 @@ authorized Codex account only on a synthetic fixture; deterministic tests use
 no real credentials. Compare normalized
 and composed records to semantic-maps' existing contracts. Run the required
 portable plugin checks in AGENTS.md in order, focused MCP tests, relevant SDK
-checks, and installed-package inspection. Leave the root README unchanged.
+checks, and installed-package inspection. Root README edits follow explicit
+user instructions; the fork overview was requested during the upstream sync.
 
 ## Limits to preserve
 
