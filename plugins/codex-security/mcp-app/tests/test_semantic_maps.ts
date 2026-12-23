@@ -305,6 +305,7 @@ test("inventory uses a pinned executable and explicit private snapshot, persists
       "./main.go",
     ]);
     assert.ok(launch.argv.includes("--output-enclosing-context"));
+    assert.deepEqual(launch.argv.slice(1, 3), ["--jobs", "1"]);
     assert.deepEqual(await readFile(path.join(repo, "main.go")), before);
     const restarted = new SemanticMaps(plugin, state);
     const query = await restarted.query(repo, built.inventoryId, {
@@ -399,6 +400,23 @@ test("inventory uses a pinned executable and explicit private snapshot, persists
     assert.equal((await bound.query(repo, built.inventoryId)).total, 0);
     await assert.rejects(bound.status(foreign), /coordinator-bound/);
     const restricted = await bound.build(repo, { paths: ["."] });
+    const workerLaunch = JSON.parse(await readFile(marker, "utf8"));
+    assert.deepEqual(workerLaunch.argv.slice(1, 3), ["--jobs", "1"]);
+    assert.deepEqual(
+      workerLaunch.argv.slice(workerLaunch.argv.indexOf("--") + 1),
+      ["./new.go"],
+    );
+    const resumed = new SemanticMaps(plugin, state, {
+      targetPath: await realpath(repo),
+      paths: ["new.go"],
+    });
+    await resumed.build(repo, { paths: ["."] });
+    const resumedLaunch = JSON.parse(await readFile(marker, "utf8"));
+    assert.deepEqual(resumedLaunch.argv.slice(1, 3), ["--jobs", "1"]);
+    assert.deepEqual(
+      resumedLaunch.argv.slice(resumedLaunch.argv.indexOf("--") + 1),
+      ["./new.go"],
+    );
     const bounded = await bound.query(repo, restricted.inventoryId);
     assert.deepEqual(
       [...new Set(bounded.results.map((point: Point) => point.where.file))],

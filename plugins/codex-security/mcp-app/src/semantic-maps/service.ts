@@ -615,6 +615,10 @@ export class SemanticMaps {
         engine.executable,
         [
           "scan",
+          // Full-map default parallelism exceeded 35 GiB in local qualification.
+          // Keep the complete rule/source inputs with one matcher worker.
+          "--jobs",
+          "1",
           ...configs,
           "--taint-interfile",
           "--taint-interfile-depth=-1",

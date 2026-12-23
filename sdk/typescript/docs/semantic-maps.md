@@ -52,6 +52,12 @@ framework maps, Python, Java, JS/TS, Express, and PHP. C# is not yet included.
 The [dependency manifest](../../../plugins/codex-security/semantic-maps/manifest.json)
 records exact provenance and API-coverage counts.
 
+Mapping invokes Opengrep with one matcher worker. Full-map preparation with the
+engine's default parallelism exceeded 35 GiB of memory in local qualification.
+The single-worker invocation retains the selected rules, complete captured
+source, compiler context, and existing analysis options. Preparation time still
+depends on the source and rules being analyzed.
+
 ## Enable the fork in a native Codex session
 
 The npm CLI stages its bundled plugin for its own scans. For other native Codex
