@@ -95,11 +95,24 @@ codex plugin add codex-security@codex-security-local
 
 These are existing native Codex plugin commands. The stage script does not
 change your Codex settings or install the plugin. Each staged payload has a
-content-derived local version so updates do not share an unchanged version.
+local development version containing its build time and content hash:
+`<upstream-version>-local-dev.<epoch-ms>.h<digest>`. Codex activates the highest
+cached version, so build order must precede the hash. Earlier hash-only local
+versions could select an older payload when previous caches were retained.
+The new development versions sort after those older local versions, so retained
+older caches cannot win selection. Keep durable copies for rollback. Codex may
+prune previous cache folders during installation; if restoring them for existing
+or resumed workers, their versions must sort below the selected version.
 Select the local fork in the host's plugin settings and disable a second copy
 of the same plugin in that session. Start a new session after installation or
 an update. Hosts with different plugin-management UIs may require the
 corresponding local-marketplace workflow.
+
+Verify an update through the tools registered in that fresh Codex session:
+check the loaded skill/manifest version, then the semantic-map status response's
+artifact source revision and engine version. Starting the installed MCP launcher
+directly proves its runtime works; it does not prove which cached plugin Codex
+will select at startup.
 
 For company distribution, distribute the reviewed npm archive and staged
 marketplace through the group's normal artifact channel. Publish only after

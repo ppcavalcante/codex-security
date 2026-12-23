@@ -128,7 +128,6 @@ registry as unavailable. The release candidate remains local and unpublished;
 installation and remaining map qualification are recorded separately from
 these source changes.
 
-
 ## Local preview qualification
 
 The engine correction is selected as a local preview. The previous plugin,

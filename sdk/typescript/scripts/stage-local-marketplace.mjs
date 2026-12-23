@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { bundledPluginFiles } from "./plugin-contract.mjs";
+import { localMarketplaceVersion } from "./local-marketplace-version.mjs";
 
 const source = resolve(import.meta.dirname, "../_bundled_plugin");
 const digest = createHash("sha256");
@@ -18,7 +19,11 @@ const plugin = join(destination, "plugins", "codex-security");
 await cp(source, plugin, { recursive: true });
 const manifestPath = join(plugin, ".codex-plugin", "plugin.json");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.version += `-local.${digest.digest("hex").slice(0, 12)}`;
+manifest.version = localMarketplaceVersion(
+  manifest.version,
+  digest.digest("hex"),
+  Date.now(),
+);
 manifest.interface.displayName = "Codex Security (local fork)";
 await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 const registry = join(destination, ".agents", "plugins");
