@@ -127,3 +127,38 @@ probe succeeded. The broad suite must not be reported as passing or the
 registry as unavailable. The release candidate remains local and unpublished;
 installation and remaining map qualification are recorded separately from
 these source changes.
+
+
+## Local preview activation and outstanding qualification
+
+The versioned candidate is selected as a local preview. The previous plugin,
+engine, map revision and compiler configuration remain available for rollback
+and existing workers. Installation changes the native marketplace source and
+adds a revision-specific compiler configuration; model, authentication,
+permissions and unrelated account settings are preserved. The source change
+was fast-forwarded into the working branch and the required portable checks
+were rerun successfully there.
+
+All 16 PHP map rule/fixture pairs pass with the corrected engine. Both native
+integration tests also pass from the durable plugin, engine and map locations,
+including configured compiler context for all five language families and PHP
+source capture through restarted scoped workers. Installed launchers report
+the correct engine version in both local Codex profiles. A fresh inventory built
+through the installed launcher's real profile configuration also delivers API
+facts, captured function source, declaration bindings, assignments and helper
+return context for Go, JS/TS, Python, Java and PHP. Its synthetic source files
+remain unchanged. This check uses no model inference.
+
+The broader map unit run reports 18 Java-oracle assertion failures. An isolated
+20-test module reproduces exactly the same 18 cases on the previous map pin.
+The unchanged Java helper emits four pinned-JDK 27 removal warnings for
+`SourcePositions.getStartPosition` and `getEndPosition` at lines 604 and 614;
+these break exact-stderr assertions. Positive extraction returns its expected
+facts. Preserve those diagnostics and resolve the helper/test compatibility
+in the maps project; no wrapper suppression or test relaxation is part of
+this change.
+
+The full map rule suite and remaining unit tests were still running at local
+activation. Combined with the incomplete engine core suite above, these are
+open release-qualification items. Local functional proof does not establish a
+green dependency release or a measured improvement in security findings.

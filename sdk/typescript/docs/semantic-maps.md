@@ -56,8 +56,10 @@ this checkout does not provide a public binary download. Keep companion DLLs
 beside `opengrep.exe` on Windows. The mapping runtime does not install or update
 the executable. Local marketplace updates must preserve existing operator-owned
 runtime provisioning; a raw generated stage does not contain machine-specific
-PATH settings. Python, Bash, jq, and the compiler oracle toolchains are
-not required for pattern-only mode. The local compiler proof below additionally uses the trusted pinned oracle toolchain.
+PATH settings. Native-plugin provisioning does not change your shell's PATH;
+CLI and SDK processes also need to inherit the pinned executable on PATH.
+Python, Bash, jq, and the compiler oracle toolchains are not required for
+pattern-only mode. The local compiler proof below additionally uses the trusted pinned oracle toolchain.
 
 The npm archive carries all 16 current maps: Go standard library and ten Go
 framework maps, Python, Java, JS/TS, Express, and PHP. C# is not yet included.
