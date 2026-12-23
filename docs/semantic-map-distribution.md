@@ -38,6 +38,10 @@ Configured compiler oracles add richer context for supported languages; their
 current local provisioning is documented in the [setup guide](../sdk/typescript/docs/semantic-maps.md).
 Their portable distribution is a separate release requirement.
 
+A public bundle also publishes its generated rules and API vocabulary.
+Compression packages that content; recipients can read it. Public bundling
+therefore needs to follow the map owner's publication and licensing decision.
+
 The bundle is mapping data and rules, not a precomputed inventory of a user's
 repository. Source snapshots, query receipts, and findings are created locally
 for each authorized target and are not part of the shipped map dependency.
