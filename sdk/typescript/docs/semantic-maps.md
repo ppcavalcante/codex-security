@@ -19,6 +19,15 @@ distinct sinks, sinks without a recorded local sanitizer, or entrypoints without
 a recorded local guard. Full results retain API labels, code, and locations.
 Codex then reads the source, callers, and applicable controls to assess the lead.
 
+Map API labels come from matching-rule metadata and are distinct from compiler
+resolution facts. The pinned PHP engine lowers `($object->callback)()` into an
+internal `call_user_func` expression; its API rule can therefore match code that
+does not literally call that function. File-level optimization can affect these
+matches. Inspect the written expression and available compiler evidence before
+claiming a concrete API identity. The [label-fidelity investigation](../../../docs/plans/semantic-map-label-fidelity.md)
+records the reproduction and pending dependency-owner correction; disabling the
+optimizer is not an accuracy fix.
+
 These joins use function co-location, not proven dataflow or a complete call
 graph. A guard may be enforced by middleware outside the function, and a local
 sanitizer may protect a different value. Unsupported APIs and code without a

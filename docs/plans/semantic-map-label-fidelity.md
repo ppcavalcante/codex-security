@@ -1,0 +1,90 @@
+# Rule API labels and PHP callback lowering
+
+## Confirmed local behavior
+
+The qualified engine `1.30.0-semantic.1` rewrites a parenthesized PHP property
+invocation such as `($object->callback)()` into an internal `call_user_func`
+call. Its own JSON AST dump confirms that representation. The pinned map rule
+for `standard.call_user_func` then matches that expression even though the
+original source contains no written call to that API.
+
+The plugin preserves the matching rule's `role`, `facet`, and `api` metadata.
+It does not independently resolve that match's callable identity. Source-bound
+compiler resolution rows are separate evidence and must keep their separate
+meaning. This is an evidence-identity limitation, not a vulnerability finding.
+
+## Minimal source-only reproduction
+
+Use the qualified executable, a temporary directory, and this single rule:
+
+```yaml
+rules:
+  - id: callback-label-reproduction
+    languages: [php]
+    severity: INFO
+    message: call_user_func rule match
+    pattern-either:
+      - pattern: call_user_func(...)
+      - pattern: \call_user_func(...)
+```
+
+With `member.php` containing only:
+
+```php
+<?php
+function member($object) { return ($object->callback)(); }
+```
+
+Run the existing engine interfaces:
+
+```sh
+opengrep scan --jobs 1 --config rule.yaml --json member.php
+opengrep scan --jobs 1 --config rule.yaml --optimizations none --json member.php
+opengrep scan --dump-ast --lang php --json member.php
+```
+
+Observed results are zero matches with default optimization and one with
+optimization disabled. The AST contains `call_user_func` for `member` in both
+cases. Add an unrelated written `call_user_func($callback)` call in the same
+file and the property invocation also matches under default optimization.
+The file prefilter therefore changes which lowered expressions reach matching.
+Changing engine worker count does not resolve callable identity.
+
+The earlier whole-source diagnostic had fourteen additional property-callback
+locations when optimization was disabled. The small reproduction establishes
+the mechanism without rerunning that corpus or treating additional matches as
+better analysis.
+
+## Interpretation and ownership
+
+Keep the original rule API label and original source distinct when reviewing a
+lead. A callback-dispatch operation can be relevant without being a literal
+`call_user_func` invocation. A map label establishes neither exact API identity,
+request-controlled dispatch, runtime reachability, nor a security defect.
+
+Do not silently remove these results, rewrite their API names, or disable engine
+optimization in the wrapper. Either would impose a second interpretation of
+the dependency's matching semantics. Rule-source intent and engine AST/prefilter
+consistency belong with the dependency owners.
+
+The dependency handoff must decide whether an API rule promises a concrete API
+identity or intentionally classifies equivalent operation syntax. If the former,
+qualify source-accurate matching; if the latter, use an explicit operation-level
+classification/provenance that consumers cannot mistake for a resolved API.
+Preserve actual compiler facts separately in either case.
+
+Qualification should include direct and fully qualified calls, mixed case,
+function aliases, namespaced shadows, comments, strings, property callbacks,
+variable callbacks, and unrelated same-file calls under both optimizer modes.
+A first local callee-metavariable constraint still matched the lowered property
+call; an attempted whole-expression constraint lost valid positives. Neither
+candidate was promoted. A proposed correction needs positive and negative
+coverage and the dependency's existing regressions before changing source pins.
+
+## Current status
+
+The mechanism is reproduced and documented. No engine fix, rule-source fix,
+bundle regeneration, dependency pin change, or corrected-release claim is made
+here. The installed plugin retains its recorded engine and map snapshot. Local
+comparison reports must disclose the limitation and inspect original source
+before drawing conclusions from an API label.
