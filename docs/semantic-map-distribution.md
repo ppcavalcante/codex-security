@@ -46,7 +46,12 @@ The bundle is mapping data and rules, not a precomputed inventory of a user's
 repository. Source snapshots, query receipts, and findings are created locally
 for each authorized target and are not part of the shipped map dependency.
 
-## Before public distribution
+## Publication status and release requirements
+
+The map owner has authorized publishing this fork with its bundled generated
+rules and vocabulary while preparing the separate source project for open
+source. Publishing this snapshot does not change the source repository's
+visibility or establish a license for that dependency.
 
 The map owner needs to choose and publish the source license and actual
 third-party notices. Generated rules, compiler-oracle code, and any redistributed
@@ -54,10 +59,10 @@ support files need terms that permit their intended distribution. Package those
 actual license and notice files with the artifacts. Do not infer a dependency's
 license from this fork's license or from Opengrep's terms.
 
-Until that work is complete, keep this integration in the authorized local or
-private distribution channel. Public source release and public fork/package
-publication are separate actions. This decision does not authorize either.
-The existing semantic-maps checkout remains independently maintained.
+Public source release, this fork's publication, and package distribution are
+separate actions. Source publication and license/notice packaging remain
+pending; do not describe the dependency as an already released open-source
+package. The existing semantic-maps checkout remains independently maintained.
 
 Once source releases exist, consume reviewed releases by immutable revision and
 digest, document the required engine/toolchain versions, and verify packaged

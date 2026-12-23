@@ -43,6 +43,8 @@ alone does not mean every Codex task invokes mapping or every reviewer uses it.
 The proposed [ownership and distribution model](../../../docs/semantic-map-distribution.md)
 keeps map source in a separate project and bundles a pinned generated snapshot
 with this fork. Source publication and license/notice packaging remain pending.
+The map owner has authorized publishing this generated snapshot in the fork
+while preparing the separate source repository for open source.
 
 ## Install the dependencies
 

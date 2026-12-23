@@ -35,3 +35,6 @@ dist/
 # Emitted by sdk/typescript's build:examples script.
 /examples/custom-validation/app.mjs
 /examples/custom-validation/validate.mjs
+
+# Python interpreter cache files are generated locally.
+__pycache__/
