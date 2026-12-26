@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { brotliDecompressSync } from "node:zlib";
 
 export const MAX_EXPANDED_ASSET_BYTES = 32 * 1024 * 1024;
+// The reviewed semantic-map bundle expands to about 59 MiB.
+const MAX_EXPANDED_SEMANTIC_MAP_BYTES = 64 * 1024 * 1024;
 
 const PUBLIC_LOGO_SHA256 =
   "9b9c2b09b2fa064611fb62307d321d5c2ea70cf0789f7ce34cdb0fc0d9190b3a";
@@ -50,9 +52,15 @@ export function assertPublicPackageContents(
 }
 
 function assertPublicBrotli(bytes, path) {
+  const semanticMapBundle =
+    /^package\/_bundled_plugin\/semantic-maps\/bundle\.json\.br(?:\.[0-9]+)?$/u.test(
+      path,
+    );
   const result = brotliDecompressSync(bytes, {
     info: true,
-    maxOutputLength: MAX_EXPANDED_ASSET_BYTES,
+    maxOutputLength: semanticMapBundle
+      ? MAX_EXPANDED_SEMANTIC_MAP_BYTES
+      : MAX_EXPANDED_ASSET_BYTES,
   });
   if (result.engine.bytesWritten !== bytes.length) {
     throw new Error(`npm tarball contains trailing Brotli data: ${path}.`);

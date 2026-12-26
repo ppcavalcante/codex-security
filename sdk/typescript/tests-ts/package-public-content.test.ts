@@ -59,6 +59,18 @@ describe("npm package public contents", () => {
     ).toThrow();
   });
 
+  test("fits the larger semantic map bundle while retaining its expansion bound", () => {
+    const path = "package/_bundled_plugin/semantic-maps/bundle.json.br.000";
+    const larger = brotliCompressSync(Buffer.alloc(32 * 1024 * 1024 + 1));
+    expect(() =>
+      assertPublicPackageContents(new Map([[path, larger]])),
+    ).not.toThrow();
+    const oversized = brotliCompressSync(Buffer.alloc(64 * 1024 * 1024 + 1));
+    expect(() =>
+      assertPublicPackageContents(new Map([[path, oversized]])),
+    ).toThrow();
+  });
+
   test("checks compressed asset paths even when the payload is public", () => {
     expect(() =>
       assertPublicPackageContents(
