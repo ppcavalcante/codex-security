@@ -3,9 +3,9 @@
 ## Separate source, bundled runtime artifacts
 
 OpenSemantic Maps is independently maintained as a shared dependency for
-multiple products. This fork consumes a pinned, generated snapshot. Source
-publication and packaging its actual license and notices remain separate from
-this consumer integration.
+multiple products. This fork consumes a pinned, generated snapshot and ships
+that revision's actual license and notices. Source publication remains separate
+from this consumer integration.
 
 The map project owns its API vocabulary, role/facet definitions, map sources,
 generators, coverage data, compiler-oracle sources, tests and accepted engine
@@ -33,7 +33,8 @@ The existing [importer](../sdk/typescript/scripts/import-semantic-maps.mjs) read
 a reviewed Git revision without running dependency scripts. It creates the
 compressed rule/vocabulary bundle and a manifest containing the source commit,
 required engine version, checksums, and map/API coverage. The plugin and SDK
-package carry that generated artifact. Changes belong in canonical sources and
+package carry that generated artifact together with its `LICENSE` and `NOTICE`.
+Changes belong in canonical sources and
 are imported or rebuilt; generated package output is disposable.
 
 Normal pattern-only use requires the plugin and its separately installed,
@@ -58,25 +59,30 @@ rules and vocabulary while preparing the separate source project for open
 source. Publishing this snapshot does not change the source repository's
 visibility or establish published license terms for that snapshot.
 
-The map owner needs to publish the source license and actual
-third-party notices. Generated rules, compiler-oracle code, and any redistributed
-support files need terms that permit their intended distribution. Package those
-actual license and notice files with the artifacts. Do not infer a dependency's
-license from this fork's license or from Opengrep's terms.
+The selected source revision contains an Apache-2.0 `LICENSE` and its actual
+`NOTICE`. The importer copies both unchanged, and the plugin's shipping contract
+carries them into the SDK package and native marketplace. They remain separate
+from the bundled TypeScript parser's notices and Opengrep's distribution terms.
 
 Public source release, this fork's publication, and package distribution are
-separate actions. Source publication and license/notice packaging remain
-pending; do not describe the dependency as an already released open-source
+separate actions. Source publication remains pending; do not describe the
+dependency as an already released open-source
 package. The existing semantic-maps checkout remains independently maintained.
 
-The current consumer preview pins a local `1.30.0-semantic.2` engine candidate.
-Moving to a reviewed source release using stock Opengrep `1.30.0` changes the
-PHP grouped property-call behavior. The preview's parser-correction checks do
-not qualify stock behavior, and the earlier stock/shared-matcher corpus
-comparison predates that correction. Import the reviewed source release and
-its selected engine together. Keep historical preview receipts under their
-original pins; do not silently substitute an engine or carry its qualification
-onto a new pin.
+The current source bundle requires stock Opengrep `1.30.0` at the full commit
+recorded in its manifest. This differs from the earlier local custom-engine
+preview: stock can label grouped PHP property calls as `call_user_func` and
+misrepresent callee/argument syntax. Its points and captured function source
+remain available with this limitation; source review must establish the actual
+API. Historical parser-correction checks do not qualify stock behavior, and
+the earlier stock/shared-matcher corpus comparison predates that correction.
+Keep historical preview receipts under their original pins.
+
+A version string alone cannot distinguish every source build reporting
+`1.30.0`. Build the engine at the manifest's exact source commit following the
+map project's `docs/BUILD.md`; do not substitute a release download solely
+because its version matches. The first dependency/tester platform is macOS
+arm64. Linux/Windows qualification remains separate.
 
 Once source releases exist, consume reviewed releases by immutable revision and
 digest, document the required engine/toolchain versions, and verify packaged

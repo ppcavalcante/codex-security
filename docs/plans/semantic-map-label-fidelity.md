@@ -1,5 +1,15 @@
 # Rule API labels and PHP callback lowering
 
+## Current dependency condition
+
+The source bundle now consumes the independently reviewed OpenSemantic Maps
+export with stock Opengrep `1.30.0` at its manifest's full source commit.
+That engine retains the grouped PHP property-call lowering described below.
+The local custom-engine correction and its qualification remain historical;
+they do not describe the current stock dependency. Runtime query limitations
+and the shared model reference disclose the distinction. No engine output is
+filtered to simulate the correction, and captured source remains available.
+
 ## Confirmed local behavior
 
 The qualified engine `1.30.0-semantic.1` rewrites a parenthesized PHP property

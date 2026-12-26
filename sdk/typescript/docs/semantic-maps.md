@@ -20,11 +20,13 @@ a recorded local guard. Full results retain API labels, code, and locations.
 Codex then reads the source, callers, and applicable controls to assess the lead.
 
 Map API labels come from matching-rule metadata and are distinct from compiler
-resolution facts. The engine pinned by this revision preserves a grouped PHP
-property invocation such as `($object->callback)()` as a dynamic callable,
-including its written callee and original arguments. Earlier
-`1.30.0-semantic.1` builds lowered it to an internal `call_user_func` expression,
-which could create an incorrect named API label. The
+resolution facts. The stock engine pinned by this revision can lower a grouped
+PHP property invocation such as `($object->callback)()` to an internal
+`call_user_func` or method expression. It can therefore invent a named API
+point or misrepresent the callee/arguments in syntax capture. The full captured
+function source and separate compiler evidence remain available for review.
+The previous local custom-engine preview corrected this case; its results do
+not describe the stock engine. The
 [label-fidelity investigation](../../../docs/plans/semantic-map-label-fidelity.md)
 records that correction and the remaining alias, namespace, and callable
 limitations. Inspect the written expression and available compiler evidence
@@ -40,21 +42,25 @@ An enabled plugin exposes its tools to ordinary Codex workflows. Automatic
 preparation applies to the managed workflows described below; tool availability
 alone does not mean every Codex task invokes mapping or every reviewer uses it.
 
-The proposed [ownership and distribution model](../../../docs/semantic-map-distribution.md)
+The [ownership and distribution model](../../../docs/semantic-map-distribution.md)
 keeps map source in a separate project and bundles a pinned generated snapshot
-with this fork. Source publication and license/notice packaging remain pending.
-The map owner has authorized publishing this generated snapshot in the fork
-while preparing the separate source repository for open source.
+with this fork, including that source revision's `LICENSE` and `NOTICE`.
+Source publication remains the owner's decision. Pattern-only use reads the
+bundled artifact without fetching or requiring access to the source repository.
 
 ## Install the dependencies
 
 Use the Node versions supported by the SDK package. Provide the exact Opengrep
-version recorded in the bundled manifest's `engine.version` and place its
-executable on PATH outside the target checkout. The current local proof uses
-**1.30.0-semantic.2**, a locally built release candidate with the required
-semantic output and PHP property-callable correction; ordinary 1.30.0 and
-`1.30.0-semantic.1` do not satisfy this manifest. Provision that build separately;
-this checkout does not provide a public binary download. Keep companion DLLs
+version and source commit recorded in the bundled manifest and place its
+executable on PATH outside the target checkout. The current source dependency
+requires **stock 1.30.0** at commit
+`43622ac0bd991ed85b0de359f0b626241194c26f`, built as its `docs/BUILD.md` describes.
+A release download with the same version string is not necessarily that commit.
+MCP status checks the version string; setup must establish source provenance.
+The earlier `1.30.0-semantic.2` preview remains a different historical condition.
+The first tester platform is macOS arm64; Linux/Windows remain unqualified for
+this dependency release. This checkout does not provide an engine download.
+Keep companion DLLs
 beside `opengrep.exe` on Windows. The mapping runtime does not install or update
 the executable. Local marketplace updates must preserve existing operator-owned
 runtime provisioning; a raw generated stage does not contain machine-specific
@@ -118,8 +124,8 @@ will select at startup.
 
 For company distribution, distribute the reviewed npm archive and staged
 marketplace through the group's normal artifact channel. Publish only after
-the semantic-maps dependency has its actual license and notices, and after
-native release qualification on each company platform. This checkout has no
+the selected dependency's publication terms and the intended platform's native
+release qualification have been reviewed. This checkout has no
 automatic remote publication step.
 
 ## Automatic workflow preparation

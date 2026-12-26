@@ -44,6 +44,7 @@ export const callSiteLimitations = [
   "Call sites are syntax captures, not resolved project calls. They do not bind arguments to parameters, identify a receiver's runtime object, prove execution, dataflow or an enforced check. Go declaration references and API identities remain separate evidence; a shared line is not an exact-expression join.",
   "Argument capture retains the engine-reported variadic source span, including named/spread syntax and any reported delimiters. Empty means the engine captured no argument text, not a resolved formal arity. Missing spans remain unavailable. Read the full expression; do not split captures on commas or infer parameter order.",
   "Go invocation syntax can include type conversions, and Python class construction has invocation syntax. Function candidates are structural containment and can include outer declarations. Unsupported syntax or parser errors can omit sites; missing sites do not prove absence of calls or writes.",
+  "The pinned stock PHP parser can lower grouped property invocations to call_user_func or method expressions. Engine callee/argument captures and named API points can therefore misidentify that syntax. Inspect the complete written expression and separate compiler evidence; these captures do not establish the called API.",
 ];
 
 export function resolveCallSites(

@@ -7,12 +7,12 @@ This directory contains a compressed generated dependency artifact, not scan res
 From the Codex Security repository root:
 
 ```sh
-node sdk/typescript/scripts/import-semantic-maps.mjs /path/to/opengrep-semantic-maps REVISION
+node sdk/typescript/scripts/import-semantic-maps.mjs /path/to/opensemantic-maps REVISION
 pnpm --dir sdk/typescript run build:plugin
 ```
 
 The importer reads Git objects from the supplied local checkout. It runs no dependency build scripts and makes no network requests. Pattern-only package consumers do not need that checkout, Python, jq, Bash, or an OCaml toolchain. Optional compiler context uses separately configured pinned oracle dependencies; see [Semantic source inventory](../references/semantic-maps.md).
 
-Install the exact Opengrep version in the manifest separately and put its executable on PATH, outside the target repository. Use its native distribution for macOS, Linux, or Windows; on Windows retain its companion DLLs beside `opengrep.exe`. The MCP status tool reports missing or mismatched installations. No engine is downloaded or updated during a scan.
+Build Opengrep from the exact source commit in the manifest and put its executable on PATH, outside the target repository. A release download can report `1.30.0` without containing that source commit; version output alone does not establish build provenance. The source dependency's `docs/BUILD.md` describes the build. Its current release scope is macOS arm64; Linux/Windows qualification remains separate. The MCP status tool checks availability and the version string, not source provenance. No engine is downloaded or updated during a scan.
 
-The dependency is authored by the repository owner. Its source URL and exact revision are in the manifest. Public distribution must carry the dependency's actual published license and notices when that project is released; this local integration does not choose or invent a license for it. Opengrep is installed separately under its own distribution terms.
+The dependency's source URL and exact revision are in the manifest. The importer copies that revision's `LICENSE` and `NOTICE` unchanged into this directory, and the plugin and SDK ship both files. They describe the map dependency separately from the bundled TypeScript parser's license and notices. Source publication remains the owner's decision; inclusion here does not change repository visibility. Opengrep is installed separately under its own distribution terms.

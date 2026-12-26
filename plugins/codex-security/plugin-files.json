@@ -76,6 +76,8 @@
     "scripts/skill_runtime.mjs",
     "scripts/workbench_db.mjs",
     "semantic-maps/README.md",
+    "semantic-maps/LICENSE",
+    "semantic-maps/NOTICE",
     "semantic-maps/bundle.json.br.000",
     "semantic-maps/bundle.json.br.001",
     "semantic-maps/bundle.json.br.002",

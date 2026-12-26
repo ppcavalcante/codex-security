@@ -124,6 +124,8 @@ describe("bundled plugin build", () => {
         ".app.json",
         "skills/cloud-findings/SKILL.md",
         "skills/cloud-findings/agents/openai.yaml",
+        "semantic-maps/LICENSE",
+        "semantic-maps/NOTICE",
       ]),
     );
     for (const path of [manifest, ...shippedExact]) {

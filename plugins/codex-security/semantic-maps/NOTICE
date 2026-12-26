@@ -1,0 +1,133 @@
+OpenSemantic Maps
+Copyright 2026 The OpenSemantic Maps authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+OpenSemantic Maps is semantic API maps for Opengrep. It is independent of the
+Opengrep project.
+
+This product includes lists of API names, signatures, types and version ranges
+read from the third-party sources below: the enumerated surfaces under
+coverage/, the small tables under tools/oracle/, and the maps, rules and
+fixtures derived from them. It also quotes a few short lines of source: the
+Express lines in the comments of coverage/express-4x-supplement.txt; short
+Express, router and serve-static lines in the notes of
+maps/javascript-ext-express.yaml; and the "Corpus excerpts" below. It includes
+no other source code of these projects.
+Each keeps its own licence, named here.
+
+Go standard library (coverage/go-api-surface.txt)
+  Names and signatures from $GOROOT/api/go1*.txt, through go1.25.
+  Copyright 2009 The Go Authors. BSD-3-Clause, with the additional patent
+  grant in Go's PATENTS file.
+
+Go frameworks (coverage/go-ext-*-api-surface.txt, pinned in coverage/go-ext.yaml)
+  Names and signatures from the module sources:
+  - github.com/gorilla/mux v1.8.1: Copyright (c) 2023 The Gorilla Authors.
+    BSD-3-Clause.
+  - github.com/gorilla/websocket v1.5.3: Copyright (c) 2013 The Gorilla
+    WebSocket Authors. BSD-2-Clause.
+  - github.com/golang-jwt/jwt/v5 v5.3.1: Copyright (c) 2012 Dave Grijalva,
+    Copyright (c) 2021 golang-jwt maintainers. MIT.
+  - github.com/go-chi/chi/v5 v5.3.1: Copyright (c) 2015-present Peter
+    Kieltyka, Google Inc. MIT.
+  - github.com/gin-gonic/gin v1.12.0: Copyright (c) 2014 Manuel
+    Martínez-Almeida. MIT.
+  - github.com/labstack/echo/v5 v5.3.1: Copyright (c) 2022 LabStack. MIT.
+  - google.golang.org/grpc v1.83.1: Apache-2.0. Its NOTICE.txt reads:
+      Copyright 2014 gRPC authors.
+  - gorm.io/gorm v1.31.2: Copyright (c) 2013-present Jinzhu. MIT.
+  - github.com/jmoiron/sqlx v1.4.0: Copyright (c) 2013, Jason Moiron. MIT.
+  - github.com/julienschmidt/httprouter v1.3.0: Copyright (c) 2013, Julien
+    Schmidt. BSD-3-Clause.
+
+Python standard library (coverage/python-api-surface.txt)
+  Names, types and version ranges from typeshed as shipped in mypy 2.3.1.
+  typeshed: Apache-2.0, with parts under MIT (typeshed's LICENSE).
+  mypy: Copyright (c) 2012-2023 Jukka Lehtosalo and contributors,
+  Copyright (c) 2015-2023 Dropbox, Inc. MIT, with parts under the PSF licence
+  (mypy's LICENSE).
+
+Node.js built-ins and globals (coverage/javascript-api-surface.txt)
+  Names and types from @types/node 22.20.5, 24.19.1 and 26.6.4
+  (DefinitelyTyped; Copyright (c) Microsoft Corporation; MIT) and from
+  TypeScript 6.0.3's lib (Copyright (c) Microsoft Corporation; Apache-2.0;
+  third-party notices in TypeScript's ThirdPartyNoticeText.txt).
+
+Express (coverage/javascript-ext-express-api-surface.txt,
+coverage/express-4x-supplement.txt)
+  Names and types from @types/express 4.17.25 and 5.0.6 and
+  @types/express-serve-static-core 4.19.9 and 5.1.3 (DefinitelyTyped; MIT),
+  and names and a few one-line quotes from the lib/ sources of Express 4.22.3
+  and 5.3.0 (Copyright (c) 2009-2014 TJ Holowaychuk, Copyright (c) 2013-2014
+  Roman Shtylman, Copyright (c) 2014-2015 Douglas Christopher Wilson; MIT).
+  The map's notes also quote short lines of router 2.2.0 (index.js and
+  lib/layer.js; Copyright (c) 2013 Roman Shtylman,
+  Copyright (c) 2014-2022 Douglas Christopher Wilson; MIT) and of
+  serve-static 1.16.2 and 2.2.1 (index.js; Copyright (c) 2010 Sencha Inc.,
+  Copyright (c) 2011 LearnBoost, Copyright (c) 2011 TJ Holowaychuk,
+  Copyright (c) 2014-2016 Douglas Christopher Wilson; MIT).
+
+Java (coverage/java-api-surface.txt)
+  Names, signatures and release ranges from the ct.sym of OpenJDK 27, releases
+  8-27. OpenJDK: GPL-2.0 with the Classpath Exception (and the Assembly
+  Exception), per the JDK's legal/java.base/ files.
+
+PHP (coverage/php-api-surface.txt, tools/oracle/php/*.tsv)
+  Names and @since/@deprecated tags from JetBrains' phpstorm-stubs at commit
+  f690ff36686b88114a0192df2b08c74768b5eafb, as shipped in phpstan.phar 2.3.5
+  (Apache-2.0); no docblock text is taken. The stubs' README says they
+  contain "material by the PHP Documentation Group, licensed with CC-BY 3.0".
+  Token, stream wrapper and transport names from php-src 8.5.12 and its
+  UPGRADING notes, under the PHP License 3.01. This product includes PHP
+  software, freely available from <http://www.php.net/software/>; only names
+  are taken.
+
+Lint marker keys (tools/oracle/java/fsb-security-keys.txt,
+tools/oracle/php/floor-keys.txt)
+  Pattern and sniff names only: find-sec-bugs 1.14.0 (LGPL-3.0), the
+  WordPress Coding Standards 3.4.1 (MIT), PHP_CodeSniffer (BSD-3-Clause) and
+  phpcs-security-audit 2.0.1 (GPL-3.0).
+
+The Opengrep engine
+  Opengrep (LGPL-2.1) is a dependency the reader builds; it is not included.
+  The documentation names its source files by path, some also by line,
+  describes what they do in its own words and measures the engine's
+  behaviour; it quotes none of its source text, only the names of its files,
+  modules and functions.
+
+  The bundled rules of its tests/semgrep-rules submodule (commit
+  f0a382de1184139c5a356eb64ccd9bdfcc8ce526; LGPL-2.1 with the Commons Clause)
+  are cited by rule id, path and line. The cross-check notes name the API
+  members and metavariables the rules use (`$CRYPTO.createHash`) and keep the
+  cross-check tool's output keys as it prints them; one key, PHP's
+  `$FUNC~(mcrypt_|mdecrypt_).+`, spells a rule's name regex. No pattern, regex
+  value or message of a rule is otherwise included; the cross-check tests use
+  synthetic rules of the same shape.
+
+Corpus excerpts
+  The documentation and evidence notes quote short excerpts of the regression
+  corpora pinned in corpus.yaml, each cited by its file and line at the pinned
+  commit. Three of the corpora are under the GPL or the AGPL:
+  - FreshRSS, https://github.com/FreshRSS/FreshRSS at commit
+    6af8ebcbff9f10ec8fc7573879aa6151bc68ac56: AGPL-3.0.
+  - Cacti, https://github.com/Cacti/cacti at commit
+    42a8591b78c588f9060c7f6a36e1101341665d65: GPL-2.0.
+  - pm2, https://github.com/Unitech/pm2 at commit
+    cd6b1b4c592117212d7349d6932288613f336c15: AGPL-3.0.
+  The other corpora's licences are in their own repositories.
+
+CWE (seed/cmdi-from-request.yaml)
+  The seed rule carries the title of CWE-78 from the Common Weakness
+  Enumeration (CWE), under MITRE's CWE Terms of Use
+  (https://cwe.mitre.org/about/termsofuse.html):
+
+  Copyright © 2006–2026, The MITRE Corporation. CWE, CWSS, CWRAF, and the CWE
+  logo are trademarks of The MITRE Corporation.
+  CWE™ is free to use by any organization or individual for any research,
+  development, and/or commercial purposes, per these CWE Terms of Use.
+  Accordingly, The MITRE Corporation hereby grants you a non-exclusive,
+  royalty-free license to use CWE for research, development, and commercial
+  purposes. Any copy you make for such purposes is authorized on the condition
+  that you reproduce MITRE’s copyright designation and this license in any
+  such copy.

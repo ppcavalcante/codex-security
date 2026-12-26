@@ -34,6 +34,9 @@ const commit = (
   await git("rev-parse", "--verify", `${revision}^{commit}`)
 ).trim();
 const read = (file) => git("show", `${commit}:${file}`);
+const notices = await Promise.all(
+  ["LICENSE", "NOTICE"].map(async (name) => [name, await read(name)]),
+);
 const files = (
   await git(
     "ls-tree",
@@ -88,7 +91,7 @@ if (!maps.length)
 const bundle = {
   schemaVersion: 1,
   source: {
-    repository: "https://github.com/ppcavalcante/opengrep-semantic-maps",
+    repository: "https://github.com/ppcavalcante/opensemantic-maps",
     commit,
   },
   engine: { version: engine.version, commit: engine.commit },
@@ -101,6 +104,8 @@ const destination = resolve(
   "../../../plugins/codex-security/semantic-maps",
 );
 await mkdir(destination, { recursive: true });
+for (const [name, text] of notices)
+  await writeFile(resolve(destination, name), text);
 // Match the existing tracked-plugin source import contract in the portable checker.
 const sourceFileBytes = 150_000;
 const parts = [];
@@ -134,12 +139,15 @@ await writeFile(
 const contractPath = resolve(destination, "../plugin-files.json");
 const contract = JSON.parse(await readFile(contractPath, "utf8"));
 contract.shippedExact = contract.shippedExact.filter(
-  (path) => !path.startsWith("semantic-maps/bundle.json.br"),
+  (path) =>
+    !path.startsWith("semantic-maps/bundle.json.br") &&
+    !notices.some(([name]) => path === `semantic-maps/${name}`),
 );
 const index = contract.shippedExact.indexOf("semantic-maps/manifest.json");
 contract.shippedExact.splice(
   index,
   0,
+  ...notices.map(([name]) => `semantic-maps/${name}`),
   ...parts.map((part) => `semantic-maps/${part}`),
 );
 await writeFile(
