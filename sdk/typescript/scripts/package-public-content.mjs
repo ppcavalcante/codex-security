@@ -21,7 +21,7 @@ export function assertPublicPackageContents(
   const compressedParts = new Map();
   for (const [path, bytes] of archiveFiles) {
     assertPublicText(path);
-    const part = /^(.*\.br)\.part-([0-9]+)$/iu.exec(path);
+    const part = /^(.*\.br)(?:\.part-|\.)([0-9]+)$/iu.exec(path);
     if (part !== null) {
       const [, name, index] = part;
       const parts = compressedParts.get(name) ?? [];

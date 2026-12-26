@@ -420,7 +420,7 @@ can include the following operator-owned runtime alongside its JS/TS settings:
   "go": {
     "oracleExecutable": "/opt/semantic-tools/go-oracle",
     "oracleSha256": "sha256-of-the-pinned-oracle-executable",
-    "goExecutable": "/opt/go/bin/go",
+    "goExecutable": "/opt/golang/bin/go",
     "goVersion": "go1.26.6",
     "moduleCache": "/opt/semantic-tools/reviewed-go-modules"
   }
@@ -712,7 +712,7 @@ counts alongside existing point and overlay measures.
 
 `resolutionAvailability` independently reports Go, JS/TS, Python, Java and PHP.
 A configured runtime is distinct from an applicable oracle having run. Old saved
-inventories do not acquire Go/JS facts retroactively and continue to describe
+inventories do not acquire Go and JS facts retroactively and continue to describe
 historical source; current preparation uses a new normalization cache identity.
 Some JS/TS function-value references and diagnostics can be omitted by the
 pinned oracle. Go dynamic/interface/generic calls remain incomplete. Inspect

@@ -6,30 +6,33 @@ import { assertPublicPackageContents } from "../scripts/package-public-content.m
 
 import { cleanCompressedPayload } from "./package-tar-fixtures.js";
 
-function splitAsset(bytes: Buffer): Map<string, Buffer> {
+function splitAsset(bytes: Buffer, suffix = ".part-"): Map<string, Buffer> {
   const middle = Math.floor(bytes.length / 2);
   return new Map([
-    ["package/runtime.mjs.br.part-001", bytes.subarray(middle)],
-    ["package/runtime.mjs.br.part-000", bytes.subarray(0, middle)],
+    [`package/runtime.mjs.br${suffix}001`, bytes.subarray(middle)],
+    [`package/runtime.mjs.br${suffix}000`, bytes.subarray(0, middle)],
   ]);
 }
 
 describe("npm package public contents", () => {
-  test("reassembles out-of-order Brotli parts before checking their expanded contents", () => {
-    expect(cleanCompressedPayload.toString("utf8")).toContain(" Go/w");
-    assertPublicPackageContents(splitAsset(cleanCompressedPayload));
-    const marker = brotliCompressSync(Buffer.from("go/synthetic-reference"));
-    expect(() => assertPublicPackageContents(splitAsset(marker))).toThrow(
-      "internal reference",
-    );
-    const trailing = Buffer.concat([
-      cleanCompressedPayload,
-      Buffer.from("extra"),
-    ]);
-    expect(() => assertPublicPackageContents(splitAsset(trailing))).toThrow(
-      "trailing Brotli data",
-    );
-  });
+  test.each([".part-", "."])(
+    "reassembles out-of-order Brotli %s parts before checking their expanded contents",
+    (suffix) => {
+      expect(cleanCompressedPayload.toString("utf8")).toContain(" Go/w");
+      assertPublicPackageContents(splitAsset(cleanCompressedPayload, suffix));
+      const marker = brotliCompressSync(Buffer.from("go/synthetic-reference"));
+      expect(() =>
+        assertPublicPackageContents(splitAsset(marker, suffix)),
+      ).toThrow("internal reference");
+      const trailing = Buffer.concat([
+        cleanCompressedPayload,
+        Buffer.from("extra"),
+      ]);
+      expect(() =>
+        assertPublicPackageContents(splitAsset(trailing, suffix)),
+      ).toThrow("trailing Brotli data");
+    },
+  );
 
   test("checks the approved PNG digest before exempting binary contents", () => {
     const approved = readFileSync(
