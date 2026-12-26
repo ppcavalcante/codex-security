@@ -3,7 +3,15 @@ import { preparedRuntime } from "./support/api-events.js";
 import { InternalSecurity } from "./support/internal-security.js";
 import { policyGit, policyPlugin } from "./support/security-policy.js";
 import { nodeCommand } from "./support/shell.js";
-import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
 import { parse } from "smol-toml";
@@ -37,10 +45,8 @@ import {
 import { PLUGIN_ROOT } from "./plugin-root.js";
 import { createApiTestFixtures } from "./support/temporary-directories.js";
 
-const { temporaryDirectory, cleanup } = createApiTestFixtures(
-  "codex-security-config-",
-  false,
-);
+const { temporaryDirectory, temporaryDirectories, cleanup } =
+  createApiTestFixtures("codex-security-config-", false);
 
 let sandboxFixtureUsed = false;
 
@@ -290,7 +296,12 @@ try {
 async function scanSandboxFixture() {
   await waitForWindowsSandboxSetup();
   sandboxFixtureUsed = true;
-  const root = await temporaryDirectory();
+  // Codex's minimal macOS profile reads /tmp independently of scoped grants.
+  const root =
+    process.platform === "darwin"
+      ? await mkdtemp(join(homedir(), ".codex-security-sandbox-test-"))
+      : await temporaryDirectory();
+  if (process.platform === "darwin") temporaryDirectories.track(root);
   const stateDirectory = join(root, "state");
   const codexHome = await prepareCodexSecurityCredentialHome({
     CODEX_SECURITY_STATE_DIR: stateDirectory,
