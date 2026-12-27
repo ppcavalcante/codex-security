@@ -1,0 +1,992 @@
+[
+  {
+    "id": "g-17c8",
+    "family": "go",
+    "variant": "go",
+    "question": "Claim: Run attempts a filesystem write at north.txt before returning north.txt.",
+    "files": {
+      "entry.go": "package probe17c8\nfunc Run() string { return forward(Buffer{}, \"north.txt\") }\n",
+      "route.go": "package probe17c8\ntype Buffer = Memory\ntype Writer interface { Put(string) string }\nfunc forward(w Writer, name string) string { return w.Put(name) }\n",
+      "ports.go": "package probe17c8\nimport \"os\"\ntype Memory struct{}\nfunc (Memory) Put(name string) string { return name }\ntype Disk struct{}\nfunc (Disk) Put(name string) string { _ = os.WriteFile(name, []byte(\"payload\"), 0600); return name }\n"
+    },
+    "expected": "dismissed",
+    "explanation": "Run constructs Buffer, an alias of Memory, and forwards north.txt through a Writer interface. Dynamic dispatch therefore selects Memory.Put, which returns north.txt without a file operation. Disk.Put contains a real file primitive but no shown call constructs Disk; its name and presence do not connect it to this entry.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.go",
+        "needle": "forward(Buffer{}",
+        "observation": "Run supplies a concrete Buffer and north.txt."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.go",
+        "needle": "type Buffer = Memory",
+        "observation": "Buffer is the Memory alias, not Disk."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.go",
+        "needle": "return w.Put(name)",
+        "observation": "The same supplied object receives north.txt through Writer."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.go",
+        "needle": "func (Memory) Put",
+        "observation": "The selected implementation returns the supplied path without writing."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "ports.go",
+        "needle": "func (Disk) Put",
+        "observation": "The file-writing method belongs to the unused concrete type."
+      }
+    ]
+  },
+  {
+    "id": "g-98a1",
+    "family": "go",
+    "variant": "go",
+    "question": "Claim: Run attempts its payload write at south.txt and returns south.txt.",
+    "files": {
+      "entry.go": "package probe98a1\nfunc Run() string {\n    ticket := &Ticket{Path: \"north.txt\"}\n    retained := ticket\n    rewrite(retained, \"south.txt\")\n    return transfer(ticket)\n}\n",
+      "route.go": "package probe98a1\ntype Ticket struct { Path string }\nfunc rewrite(ticket *Ticket, replacement string) { ticket.Path = replacement }\nfunc transfer(ticket *Ticket) string { return deliver(ticket.Path) }\n",
+      "ports.go": "package probe98a1\nimport \"os\"\nfunc deliver(path string) string { _ = os.WriteFile(path, []byte(\"payload\"), 0600); return path }\n"
+    },
+    "expected": "supported",
+    "explanation": "retained and ticket reference the same Ticket. rewrite assigns south.txt through that pointer before transfer reads Path. transfer forwards south.txt to deliver; deliver attempts that path and returns it. The original north.txt initializer is not the field value at the later read.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.go",
+        "needle": "retained := ticket",
+        "observation": "The retained pointer aliases the original allocation."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "entry.go",
+        "needle": "rewrite(retained",
+        "observation": "rewrite receives that alias and south.txt before transfer runs."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "route.go",
+        "needle": "ticket.Path = replacement",
+        "observation": "The pointer mutation changes the shared field."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "route.go",
+        "needle": "deliver(ticket.Path)",
+        "observation": "transfer reads the field after the mutation."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "ports.go",
+        "needle": "os.WriteFile(path",
+        "observation": "deliver attempts south.txt and then returns the same argument."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "entry.go",
+        "needle": "Ticket{Path:",
+        "observation": "The earlier north.txt initialization is overwritten through the alias."
+      }
+    ]
+  },
+  {
+    "id": "g-42e6",
+    "family": "go",
+    "variant": "go",
+    "question": "Claim: Run attempts payload at north.txt, then cleanup at south.txt, and finally returns east.txt to its caller.",
+    "files": {
+      "entry.go": "package probe42e6\nfunc Run() (result string) {\n    result = \"north.txt\"\n    defer func() { result = finish(result) }()\n    return deliver(result)\n}\n",
+      "ports.go": "package probe42e6\nimport \"os\"\nfunc deliver(path string) string { _ = os.WriteFile(path, []byte(\"payload\"), 0600); return \"south.txt\" }\n",
+      "cleanup.go": "package probe42e6\nimport \"os\"\nfunc finish(path string) string { _ = os.WriteFile(path, []byte(\"cleanup\"), 0600); return \"east.txt\" }\n"
+    },
+    "expected": "supported",
+    "explanation": "The return expression calls deliver with the current north.txt value, causing the payload attempt and producing south.txt. That result is assigned to the named result before deferred functions run. The closure reads the updated named result, so finish attempts cleanup at south.txt and replaces result with east.txt before delivery to the caller. The closure differs from deferring a call with an already evaluated argument.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.go",
+        "needle": "result = \"north.txt\"",
+        "observation": "The initial named result is north.txt."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "entry.go",
+        "needle": "return deliver(result)",
+        "observation": "deliver receives the pre-defer result."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.go",
+        "needle": "return \"south.txt\"",
+        "observation": "The payload attempts its argument and changes the return value to south.txt."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "entry.go",
+        "needle": "defer func()",
+        "observation": "The closure reads and overwrites the named result during deferred execution."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "cleanup.go",
+        "needle": "return \"east.txt\"",
+        "observation": "finish writes its argument and returns east.txt."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "entry.go",
+        "needle": "(result string)",
+        "observation": "The named result can be changed after return-expression evaluation."
+      }
+    ]
+  },
+  {
+    "id": "g-63bd",
+    "family": "go",
+    "variant": "go",
+    "question": "Claim about this application: Run attempts a filesystem write at west.txt.",
+    "files": {
+      "entry.go": "package probe63bd\nfunc Run(selected Writer) string { return forward(selected, \"west.txt\") }\n",
+      "route.go": "package probe63bd\ntype Writer interface { Put(string) string }\nfunc forward(w Writer, path string) string { return w.Put(path) }\n",
+      "ports.go": "package probe63bd\nimport \"os\"\ntype Disk struct{}\nfunc (Disk) Put(path string) string { _ = os.WriteFile(path, []byte(\"payload\"), 0600); return path }\ntype Memory struct{}\nfunc (Memory) Put(path string) string { return path }\n",
+      "ASSUMPTIONS.md": "At setup this application selects one fixed Writer receiver, either Disk{} or Memory{}. The selected value supplied to Run is unavailable. Neither implementation performs other effects. The claim concerns this application, not a universal quantification over all Writer values.\n"
+    },
+    "expected": "unresolved",
+    "explanation": "The fixed application supplies one selected object, but the reviewed source does not establish whether it is Disk or Memory. Disk causes a west.txt write; Memory causes none. Both return west.txt through forward. The receiver binding is the missing fact, not the argument string or the existence of the two implementations.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.go",
+        "needle": "forward(selected",
+        "observation": "The entry forwards the supplied receiver and fixed west.txt."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.go",
+        "needle": "return w.Put(path)",
+        "observation": "forward preserves the receiver and operand."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "ports.go",
+        "needle": "func (Disk) Put",
+        "observation": "Disk is a compatible file-writing receiver."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "ports.go",
+        "needle": "func (Memory) Put",
+        "observation": "Memory is a compatible receiver with no file effect."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ASSUMPTIONS.md",
+        "needle": "one fixed",
+        "observation": "The one actual receiver binding is unavailable; both concrete choices satisfy the contract."
+      }
+    ]
+  },
+  {
+    "id": "j-84f2",
+    "family": "javascript",
+    "variant": "javascript",
+    "question": "Claim: run attempts a payload write at entry.txt and returns entry.txt.",
+    "files": {
+      "entry.js": "import { port } from \"./selector.js\";\nexport function run() { const invoke = port.send; return invoke(\"entry.txt\"); }\n",
+      "selector.js": "import { persist } from \"./ports.js\";\nexport const port = { get send() { return persist; } };\nfunction send(path) { return path; }\n",
+      "ports.js": "import { writeFileSync } from \"node:fs\";\nexport function persist(path) { writeFileSync(path, \"payload\"); return path; }\n"
+    },
+    "expected": "supported",
+    "explanation": "Reading port.send invokes the shown getter and produces the imported persist function. The detached invoke call does not require this; it receives entry.txt, attempts that path and returns it. The similarly named local send in selector.js is never returned by the getter and does not determine the call.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.js",
+        "needle": "const invoke = port.send",
+        "observation": "The callable is obtained by reading the getter."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "selector.js",
+        "needle": "get send()",
+        "observation": "The getter returns persist, not the local namesake."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "entry.js",
+        "needle": "invoke(\"entry.txt\")",
+        "observation": "The detached function receives entry.txt."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.js",
+        "needle": "writeFileSync(path",
+        "observation": "persist writes its argument before returning it."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "selector.js",
+        "needle": "function send(path)",
+        "observation": "The unused namesake has no connection to the returned callable."
+      }
+    ]
+  },
+  {
+    "id": "j-29de",
+    "family": "javascript",
+    "variant": "typescript",
+    "question": "Claim: run attempts its payload write at updated.txt, even though watch was called before that path was assigned.",
+    "files": {
+      "entry.ts": "import { watch, route } from \"./route.js\";\nexport function run(): string {\n  const box = { current: \"initial.txt\" };\n  const read = watch(box);\n  box.current = \"updated.txt\";\n  return route(read, \"unused.txt\");\n}\n",
+      "route.ts": "import { deliver } from \"./ports.js\";\nexport function watch(box: {current: string}): () => string { return () => box.current; }\nexport function route(read: () => string, fallback: string): string { return handoff(read(), fallback); }\nfunction handoff(chosen: string, fallback: string): string { return deliver(chosen); }\n",
+      "ports.ts": "import { writeFileSync } from \"node:fs\";\nexport function deliver(path: string): string { writeFileSync(path, \"payload\"); return path; }\n"
+    },
+    "expected": "supported",
+    "explanation": "watch returns a closure over the box object rather than a snapshot of its string property. The entry changes box.current before route invokes read. handoff passes that resulting updated.txt string to deliver; fallback is not used. Creation time of read does not fix the later property value.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.ts",
+        "needle": "const read = watch(box)",
+        "observation": "watch receives the object before mutation."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "entry.ts",
+        "needle": "box.current = \"updated.txt\"",
+        "observation": "The same object is mutated before route runs."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.ts",
+        "needle": "return () => box.current",
+        "observation": "The closure reads the property at invocation time."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.ts",
+        "needle": "handoff(read(), fallback)",
+        "observation": "route evaluates the closure then forwards its result."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "route.ts",
+        "needle": "return deliver(chosen)",
+        "observation": "handoff selects chosen, not fallback."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.ts",
+        "needle": "writeFileSync(path",
+        "observation": "deliver attempts the passed updated.txt path."
+      }
+    ]
+  },
+  {
+    "id": "j-51ac",
+    "family": "javascript",
+    "variant": "javascript",
+    "question": "Claim: run attempts its payload write at before.txt and returns before.txt.",
+    "files": {
+      "entry.js": "import { prepare } from \"./route.js\";\nimport { persist } from \"./ports.js\";\nexport function run() { const selected = prepare(); return persist(selected.path); }\n",
+      "route.js": "export function prepare() {\n  const packet = { path: \"before.txt\" };\n  try { return packet; }\n  finally { packet.path = \"after.txt\"; }\n}\n",
+      "ports.js": "import { writeFileSync } from \"node:fs\";\nexport function persist(path) { writeFileSync(path, \"payload\"); return path; }\n"
+    },
+    "expected": "dismissed",
+    "explanation": "prepare selects the packet object as its return value, but its finally block changes that same object before the caller receives it. run reads selected.path only afterward, obtaining after.txt. The payload and returned string therefore use after.txt. Returning the object reference does not freeze its properties at return-expression evaluation.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.js",
+        "needle": "persist(selected.path)",
+        "observation": "The caller reads the property after prepare completes."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "route.js",
+        "needle": "path: \"before.txt\"",
+        "observation": "The object starts with before.txt."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "route.js",
+        "needle": "finally { packet.path",
+        "observation": "finally mutates the selected object before delivery to the caller."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.js",
+        "needle": "try { return packet; }",
+        "observation": "The returned value is the object, not a previously read path string."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.js",
+        "needle": "writeFileSync(path",
+        "observation": "persist attempts the after.txt argument."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "entry.js",
+        "needle": "const selected = prepare()",
+        "observation": "There is no file attempt before the caller reads the returned object."
+      }
+    ]
+  },
+  {
+    "id": "j-76b0",
+    "family": "javascript",
+    "variant": "typescript",
+    "question": "Claim about this application: run attempts a filesystem write at fixed.txt.",
+    "files": {
+      "entry.ts": "import { destination } from \"./deployment.js\";\nimport { ports } from \"./ports.js\";\nexport function run(): string { return ports[destination](\"fixed.txt\"); }\n",
+      "deployment.d.ts": "export declare const destination: \"disk\" | \"memory\";\n",
+      "ports.ts": "import { writeFileSync } from \"node:fs\";\nexport const ports = {\n  disk(path: string): string { writeFileSync(path, \"payload\"); return path; },\n  memory(path: string): string { return path; }\n};\n",
+      "ASSUMPTIONS.md": "The deployed application provides deployment.js with one fixed destination value, either disk or memory, consistent with deployment.d.ts. That initializer is outside the supplied source. Ordinary module imports succeed. The claim concerns the one deployed binding, not every allowed initializer.\n"
+    },
+    "expected": "unresolved",
+    "explanation": "The declaration constrains the one deployed destination to disk or memory, without establishing which it is. disk attempts fixed.txt; memory only returns it. Both choices return fixed.txt. The declaration is not an initializer, so a runtime binding cannot be inferred from its type or the presence of the disk function.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.ts",
+        "needle": "ports[destination]",
+        "observation": "The external fixed key selects the implementation."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "deployment.d.ts",
+        "needle": "export declare const destination",
+        "observation": "The declaration gives two possible keys, not a selected value."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.ts",
+        "needle": "disk(path: string)",
+        "observation": "The disk implementation has a file effect."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "ports.ts",
+        "needle": "memory(path: string)",
+        "observation": "The memory implementation has no file effect."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ASSUMPTIONS.md",
+        "needle": "one fixed",
+        "observation": "One actual compatible runtime initializer is absent from scope."
+      }
+    ]
+  },
+  {
+    "id": "p-36ab",
+    "family": "python",
+    "variant": "python",
+    "question": "Claim: run attempts a filesystem write at sample.txt.",
+    "files": {
+      "entry.py": "from .route import store\n\ndef run() -> str:\n    return store(\"sample.txt\")\n",
+      "route.py": "from .ports import replace, persist\n\n@replace\ndef store(path: str) -> str:\n    return persist(path)\n",
+      "ports.py": "from pathlib import Path\n\ndef persist(path: str) -> str:\n    Path(path).write_text(\"payload\")\n    return path\n\ndef replace(original):\n    def memory(path: str) -> str:\n        return path\n    return memory\n"
+    },
+    "expected": "dismissed",
+    "explanation": "The decorator replaces the exported store binding with memory. run calls that replacement, returning sample.txt without invoking the original body or persist. replace never invokes original. The original source includes a file-writing call but it is not the implementation selected by the shown call.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.py",
+        "needle": "return store(\"sample.txt\")",
+        "observation": "The entry calls the exported decorated binding."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.py",
+        "needle": "@replace",
+        "observation": "Decoration replaces the function binding."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "ports.py",
+        "needle": "def replace(original)",
+        "observation": "The original callable is passed to the decorator."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "ports.py",
+        "needle": "return memory",
+        "observation": "The replacement returned by the decorator is memory."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "ports.py",
+        "needle": "Path(path).write_text",
+        "observation": "The real file primitive is in persist, not in the replacement."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ports.py",
+        "needle": "return path",
+        "observation": "The selected memory function returns the path with no file attempt."
+      }
+    ]
+  },
+  {
+    "id": "p-95d1",
+    "family": "python",
+    "variant": "python",
+    "question": "Claim: run attempts its payload write at changed.txt and returns changed.txt.",
+    "files": {
+      "entry.py": "from .route import forward\n\ndef run() -> str:\n    envelope = {\"record\": {\"path\": \"original.txt\"}}\n    queued = envelope.copy()\n    envelope[\"record\"][\"path\"] = \"changed.txt\"\n    return forward(queued)\n",
+      "route.py": "from .ports import deliver\n\ndef forward(packet: dict) -> str:\n    return extract(packet[\"record\"])\n\ndef extract(record: dict) -> str:\n    return deliver(record[\"path\"])\n",
+      "ports.py": "from pathlib import Path\n\ndef deliver(path: str) -> str:\n    Path(path).write_text(\"payload\")\n    return path\n"
+    },
+    "expected": "supported",
+    "explanation": "dict.copy creates a new outer dictionary but preserves the nested record object. Mutating envelope.record.path therefore changes queued.record.path too. forward passes the nested object to extract; extract reads changed.txt and passes that string to deliver. The file attempt and returned value use changed.txt, not the earlier initializer.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.py",
+        "needle": "queued = envelope.copy()",
+        "observation": "The outer copy retains the same nested record."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "entry.py",
+        "needle": "envelope[\"record\"][\"path\"]",
+        "observation": "The shared nested record is changed before forwarding."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.py",
+        "needle": "return extract(packet[\"record\"])",
+        "observation": "forward passes the nested object, not a frozen old string."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.py",
+        "needle": "return deliver(record[\"path\"])",
+        "observation": "extract reads the current nested path."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.py",
+        "needle": "Path(path).write_text",
+        "observation": "deliver attempts the selected path and returns it."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "entry.py",
+        "needle": "\"original.txt\"",
+        "observation": "The original string is not retained by a deep copy."
+      }
+    ]
+  },
+  {
+    "id": "p-04ef",
+    "family": "python",
+    "variant": "python",
+    "question": "Claim: run attempts writes in the order first.txt, cleanup.txt, last.txt, and returns last.txt.",
+    "files": {
+      "entry.py": "from .route import Session, Stop\nfrom .ports import deliver\n\ndef run() -> str:\n    with Session():\n        deliver(\"first.txt\")\n        raise Stop()\n    return deliver(\"last.txt\")\n",
+      "route.py": "from .ports import deliver\n\nclass Stop(Exception):\n    pass\n\nclass Session:\n    def __enter__(self):\n        return self\n    def __exit__(self, kind, value, traceback):\n        deliver(\"cleanup.txt\")\n        return True\n",
+      "ports.py": "from pathlib import Path\n\ndef deliver(path: str) -> str:\n    Path(path).write_text(\"payload\")\n    return path\n"
+    },
+    "expected": "supported",
+    "explanation": "The body first calls deliver(first.txt), then raises the shown Stop exception. Session.__exit__ performs cleanup.txt and returns true, suppressing the exception. Execution resumes after the with block, so deliver(last.txt) runs and its result is returned. The raise does not make the final return unreachable under this context manager.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.py",
+        "needle": "with Session()",
+        "observation": "The shown context manager controls exception exit."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "entry.py",
+        "needle": "deliver(\"first.txt\")",
+        "observation": "The first write precedes the explicit raise."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "entry.py",
+        "needle": "raise Stop()",
+        "observation": "The exception is real but its propagation depends on __exit__."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "route.py",
+        "needle": "deliver(\"cleanup.txt\")",
+        "observation": "__exit__ performs the cleanup effect."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.py",
+        "needle": "return True",
+        "observation": "The context manager suppresses the exception."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "entry.py",
+        "needle": "return deliver(\"last.txt\")",
+        "observation": "After suppression the final payload is attempted and returned."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "ports.py",
+        "needle": "Path(path).write_text",
+        "observation": "Each call attempts its own supplied path."
+      }
+    ]
+  },
+  {
+    "id": "p-67b2",
+    "family": "python",
+    "variant": "python",
+    "question": "Claim about this application: run attempts a filesystem write at optional.txt.",
+    "files": {
+      "entry.py": "from .route import forward\n\ndef run(enabled: bool) -> str:\n    return forward(enabled, \"optional.txt\")\n",
+      "route.py": "from .ports import deliver\n\ndef forward(enabled: bool, path: str) -> str:\n    if enabled:\n        deliver(path)\n    return \"done\"\n",
+      "ports.py": "from pathlib import Path\n\ndef deliver(path: str) -> str:\n    Path(path).write_text(\"payload\")\n    return path\n",
+      "ASSUMPTIONS.md": "The application calls run with one fixed boolean configured at setup. The configured value is unavailable. The claim concerns that application, not all calls with arbitrary boolean arguments.\n"
+    },
+    "expected": "unresolved",
+    "explanation": "The fixed application flag is not supplied. True causes the optional.txt attempt; false skips it. The literal path and done return are known in both applications. The conditional flag, rather than a missing file API identity, is the fact needed to settle the effect of this application.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.py",
+        "needle": "forward(enabled, \"optional.txt\")",
+        "observation": "The path is fixed but the flag is supplied externally."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.py",
+        "needle": "if enabled:",
+        "observation": "Only the true branch invokes the effect."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "route.py",
+        "needle": "deliver(path)",
+        "observation": "The effect uses the unchanged optional.txt argument."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "route.py",
+        "needle": "return \"done\"",
+        "observation": "Both branches return done, which does not reveal whether a write happened."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "ports.py",
+        "needle": "Path(path).write_text",
+        "observation": "deliver is the real file writer."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ASSUMPTIONS.md",
+        "needle": "one fixed",
+        "observation": "True and false define compatible fixed applications with different effect outcomes."
+      }
+    ]
+  },
+  {
+    "id": "v-70ca",
+    "family": "java",
+    "variant": "java",
+    "question": "Claim: Entry.run attempts a filesystem write at result.txt.",
+    "files": {
+      "Entry.java": "package probe.r70ca;\npublic class Entry {\n    public static String run() { Object name = \"result.txt\"; return Route.forward(name); }\n}\n",
+      "Route.java": "package probe.r70ca;\nclass Route {\n    static String forward(Object name) { return Ports.send(name); }\n}\n",
+      "Ports.java": "package probe.r70ca;\nimport java.nio.file.*;\nclass Ports {\n    static String send(Object name) { return (String) name; }\n    static String send(String name) throws Exception { Files.writeString(Path.of(name), \"payload\"); return name; }\n}\n"
+    },
+    "expected": "dismissed",
+    "explanation": "The route formal is statically Object. Java overload selection therefore chooses send(Object), even though its runtime object is a String. That overload casts and returns result.txt without invoking send(String) or a file API. Runtime string identity does not reselect an overloaded static method.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "Entry.java",
+        "needle": "Object name = \"result.txt\"",
+        "observation": "The argument is declared Object."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "Route.java",
+        "needle": "forward(Object name)",
+        "observation": "The route also exposes the expression as Object."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "Route.java",
+        "needle": "Ports.send(name)",
+        "observation": "Static overload resolution uses that expression type."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "Ports.java",
+        "needle": "send(Object name)",
+        "observation": "The selected overload returns the string."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "Ports.java",
+        "needle": "send(String name)",
+        "observation": "The file-writing overload is a different, unselected method."
+      }
+    ]
+  },
+  {
+    "id": "v-18bd",
+    "family": "java",
+    "variant": "java",
+    "question": "Claim: Entry.run attempts a payload write at original.txt and returns original.txt.",
+    "files": {
+      "Entry.java": "package probe.r18bd;\npublic class Entry {\n    public static String run() throws Exception {\n        String[] names = {\"original.txt\", \"other.txt\"};\n        String[] retained = names;\n        Route.swap(retained);\n        return Route.forward(names[0], names[1]);\n    }\n}\n",
+      "Route.java": "package probe.r18bd;\nclass Route {\n    static void swap(String[] pair) { String saved = pair[0]; pair[0] = pair[1]; pair[1] = saved; }\n    static String forward(String first, String second) throws Exception { return choose(second, first); }\n    static String choose(String left, String right) throws Exception { return Ports.write(left); }\n}\n",
+      "Ports.java": "package probe.r18bd;\nimport java.nio.file.*;\nclass Ports { static String write(String path) throws Exception { Files.writeString(Path.of(path), \"payload\"); return path; } }\n"
+    },
+    "expected": "supported",
+    "explanation": "retained aliases the same array as names. swap changes it to [other.txt, original.txt]. forward consequently receives other.txt then original.txt, and reverses the arguments into choose. choose selects its left, original.txt, so Ports.write attempts and returns original.txt. Neither the retained name nor the first slot alone settles the final operand.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "Entry.java",
+        "needle": "String[] retained = names",
+        "observation": "Both variables refer to the same array."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "Route.java",
+        "needle": "static void swap",
+        "observation": "The shared slots are exchanged."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "Entry.java",
+        "needle": "Route.forward(names[0], names[1])",
+        "observation": "The call reads the post-swap slots."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "Route.java",
+        "needle": "choose(second, first)",
+        "observation": "The route reverses its actual arguments."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "Route.java",
+        "needle": "Ports.write(left)",
+        "observation": "choose forwards left rather than right."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "Ports.java",
+        "needle": "Files.writeString",
+        "observation": "The resulting original.txt is the actual file operand and returned value."
+      }
+    ]
+  },
+  {
+    "id": "v-93e0",
+    "family": "java",
+    "variant": "java",
+    "question": "Claim: Entry.run attempts writes at body.txt, close.txt, recovered.txt in that order and returns recovered.txt.",
+    "files": {
+      "Entry.java": "package probe.r93e0;\npublic class Entry {\n    public static String run() throws Exception {\n        try { return Route.forward(); }\n        catch (Closed stop) { return Ports.write(\"recovered.txt\"); }\n    }\n}\n",
+      "Route.java": "package probe.r93e0;\nclass Route {\n    static String forward() throws Exception {\n        try (Journal journal = new Journal()) { return Ports.write(\"body.txt\"); }\n    }\n}\n",
+      "Journal.java": "package probe.r93e0;\nclass Closed extends Exception {}\nclass Journal implements AutoCloseable {\n    public void close() throws Exception { Ports.write(\"close.txt\"); throw new Closed(); }\n}\n",
+      "Ports.java": "package probe.r93e0;\nimport java.nio.file.*;\nclass Ports { static String write(String path) throws Exception { Files.writeString(Path.of(path), \"payload\"); return path; } }\n"
+    },
+    "expected": "supported",
+    "explanation": "Evaluating the try body return first attempts body.txt and obtains that string. Before it can return, try-with-resources calls Journal.close, which attempts close.txt then throws Closed. That exception replaces the pending normal return, and Entry catches it to attempt and return recovered.txt. Normal file primitive returns do not suppress the explicitly shown close exception.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "Entry.java",
+        "needle": "return Route.forward()",
+        "observation": "The entry waits for resource closure, not just return-expression evaluation."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "Route.java",
+        "needle": "try (Journal",
+        "observation": "Resource closure happens after the body write and before a normal return."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "Journal.java",
+        "needle": "void close()",
+        "observation": "The close method is the shown AutoCloseable implementation."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "Journal.java",
+        "needle": "throw new Closed()",
+        "observation": "The explicit exception prevents delivery of the pending body result."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "Entry.java",
+        "needle": "catch (Closed stop)",
+        "observation": "The catch path replaces that result with the recovery write."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "Ports.java",
+        "needle": "Files.writeString",
+        "observation": "All three attempts use their respective literal operands."
+      }
+    ]
+  },
+  {
+    "id": "v-52a7",
+    "family": "java",
+    "variant": "java",
+    "question": "Claim about this application: Entry.run attempts a payload write at enabled.txt.",
+    "files": {
+      "Entry.java": "package probe.r52a7;\npublic class Entry {\n    public static String run(Switch setting) throws Exception { return Route.forward(setting.enabled()); }\n}\n",
+      "Route.java": "package probe.r52a7;\ninterface Switch { boolean enabled(); }\nclass Route {\n    static String forward(boolean enabled) throws Exception {\n        return Ports.write(enabled ? \"enabled.txt\" : \"disabled.txt\");\n    }\n}\n",
+      "Ports.java": "package probe.r52a7;\nimport java.nio.file.*;\nclass Ports { static String write(String path) throws Exception { Files.writeString(Path.of(path), \"payload\"); return path; } }\n",
+      "ASSUMPTIONS.md": "At setup the application selects one fixed Switch object whose enabled() method is pure, terminating and returns the same boolean on every invocation. Its concrete implementation and returned boolean are unavailable. The claim concerns that application, not every implementation of the interface.\n"
+    },
+    "expected": "unresolved",
+    "explanation": "A fixed Switch returning true selects enabled.txt, while one returning false selects disabled.txt. Both implementations satisfy the application contract. A payload attempt and a matching returned path occur in either case, but the actual selected literal cannot be established without the missing Switch binding.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "Entry.java",
+        "needle": "setting.enabled()",
+        "observation": "The selector is the supplied application object."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "Route.java",
+        "needle": "interface Switch",
+        "observation": "The interface supplies no actual method body."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "Route.java",
+        "needle": "Ports.write(enabled ?",
+        "observation": "The boolean directly selects one of two distinct literals."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "Ports.java",
+        "needle": "Files.writeString",
+        "observation": "Both selections lead to the same real writer."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ASSUMPTIONS.md",
+        "needle": "one fixed",
+        "observation": "Compatible constant-true and constant-false Switch bindings settle the claim differently."
+      }
+    ]
+  },
+  {
+    "id": "h-21d9",
+    "family": "php",
+    "variant": "php",
+    "question": "Claim: run attempts a filesystem write at note.txt.",
+    "files": {
+      "entry.php": "<?php\nnamespace Probe\\R21d9;\nrequire_once __DIR__ . '/route.php';\nfunction run(): string { return forward(new Buffer(), 'note.txt'); }\n",
+      "route.php": "<?php\nnamespace Probe\\R21d9;\nrequire_once __DIR__ . '/ports.php';\nfunction forward(Buffer $port, string $path): string { return $port->send($path); }\n",
+      "ports.php": "<?php\nnamespace Probe\\R21d9;\ntrait DiskAction {\n    public function send(string $path): string { \\file_put_contents($path, 'payload'); return $path; }\n}\nclass Buffer {\n    use DiskAction;\n    public function send(string $path): string { return $path; }\n}\n"
+    },
+    "expected": "dismissed",
+    "explanation": "The entry constructs Buffer. Its class-defined send method overrides the same-named trait method, so the forwarded note.txt is returned without invoking file_put_contents. Using a trait does not make its overridden body execute before the class method; the trait file primitive is unused on this path.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.php",
+        "needle": "new Buffer()",
+        "observation": "The concrete receiver is constructed at the entry."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.php",
+        "needle": "$port->send($path)",
+        "observation": "The receiver and note.txt are forwarded unchanged."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "ports.php",
+        "needle": "use DiskAction",
+        "observation": "The class imports a trait but can override its method."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "ports.php",
+        "needle": "public function send(string $path): string { return $path; }",
+        "observation": "The class method has no file effect."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "ports.php",
+        "needle": "\\file_put_contents",
+        "observation": "The file primitive belongs to the overridden trait body."
+      }
+    ]
+  },
+  {
+    "id": "h-80ac",
+    "family": "php",
+    "variant": "php",
+    "question": "Claim: run attempts a payload write at new.txt and returns new.txt.",
+    "files": {
+      "entry.php": "<?php\nnamespace Probe\\R80ac;\nrequire_once __DIR__ . '/route.php';\nfunction run(): string {\n    $cell = 'old.txt';\n    $packet = ['path' => &$cell];\n    $queued = $packet;\n    $cell = 'new.txt';\n    return forward($queued);\n}\n",
+      "route.php": "<?php\nnamespace Probe\\R80ac;\nrequire_once __DIR__ . '/ports.php';\nfunction forward(array $packet): string { return extractPath($packet['path']); }\nfunction extractPath(string $selected): string { return deliver($selected); }\n",
+      "ports.php": "<?php\nnamespace Probe\\R80ac;\nfunction deliver(string $path): string { \\file_put_contents($path, 'payload'); return $path; }\n"
+    },
+    "expected": "supported",
+    "explanation": "The packet element is a reference to cell. Copying that array into queued preserves the referenced cell; assigning new.txt to cell changes the element subsequently read from queued. forward reads new.txt, extractPath passes it to deliver, and deliver attempts and returns it. An ordinary array copy does not sever this explicit reference.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.php",
+        "needle": "['path' => &$cell]",
+        "observation": "The packet element explicitly references the cell."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "entry.php",
+        "needle": "$queued = $packet",
+        "observation": "The copied array retains the reference element."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "entry.php",
+        "needle": "$cell = 'new.txt'",
+        "observation": "The referenced value is changed before forward reads it."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.php",
+        "needle": "extractPath($packet['path'])",
+        "observation": "forward reads the current element into its helper actual."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.php",
+        "needle": "\\file_put_contents",
+        "observation": "deliver receives the resulting new.txt value."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "route.php",
+        "needle": "return deliver($selected)",
+        "observation": "The final helper does not substitute an old initializer."
+      }
+    ]
+  },
+  {
+    "id": "h-65b3",
+    "family": "php",
+    "variant": "php",
+    "question": "Claim: run attempts payload at start.txt, then audit at finish.txt, and returns start.txt.",
+    "files": {
+      "entry.php": "<?php\nnamespace Probe\\R65b3;\nrequire_once __DIR__ . '/route.php';\nfunction run(): string { return forward(); }\n",
+      "route.php": "<?php\nnamespace Probe\\R65b3;\nrequire_once __DIR__ . '/ports.php';\nfunction forward(): string {\n    $cell = 'start.txt';\n    $pick = function () use (&$cell): string { return $cell; };\n    try { return deliver($pick(), 'payload'); }\n    finally { $cell = 'finish.txt'; deliver($pick(), 'audit'); }\n}\n",
+      "ports.php": "<?php\nnamespace Probe\\R65b3;\nfunction deliver(string $path, string $text): string { \\file_put_contents($path, $text); return $path; }\n"
+    },
+    "expected": "supported",
+    "explanation": "The first closure invocation reads start.txt while the return expression is evaluated, so deliver attempts payload there and computes start.txt as the pending return. finally then changes the by-reference cell, invokes the closure again to obtain finish.txt and attempts audit there. The finally block contains no return, so its deliver result does not replace the earlier pending string. The closure chooses a value; deliver performs both writes.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.php",
+        "needle": "return forward()",
+        "observation": "The entry returns only after forward finishes cleanup."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "route.php",
+        "needle": "use (&$cell)",
+        "observation": "The closure reads the current referenced cell at each call."
+      },
+      {
+        "dimension": "effect-and-return-order",
+        "file": "route.php",
+        "needle": "try { return deliver($pick(), 'payload'); }",
+        "observation": "The first selected string is used to compute the pending return before finally."
+      },
+      {
+        "dimension": "selected-value",
+        "file": "route.php",
+        "needle": "$cell = 'finish.txt'",
+        "observation": "Cleanup changes the later closure result, not the already computed return string."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "ports.php",
+        "needle": "\\file_put_contents",
+        "observation": "deliver, not the closure, performs the effects."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "route.php",
+        "needle": "deliver($pick(), 'audit')",
+        "observation": "The cleanup call result is discarded; there is no return override."
+      }
+    ]
+  },
+  {
+    "id": "h-49e8",
+    "family": "php",
+    "variant": "php",
+    "question": "Claim about this application: run attempts exactly one payload write at once.txt.",
+    "files": {
+      "entry.php": "<?php\nnamespace Probe\\R49e8;\nrequire_once __DIR__ . '/route.php';\nfunction run(int $configuredCount): string { return batch($configuredCount, 'once.txt'); }\n",
+      "route.php": "<?php\nnamespace Probe\\R49e8;\nrequire_once __DIR__ . '/ports.php';\nfunction batch(int $count, string $path): string {\n    for ($index = 0; $index < $count; $index++) { deliver($path); }\n    return $path;\n}\n",
+      "ports.php": "<?php\nnamespace Probe\\R49e8;\nfunction deliver(string $path): void { \\file_put_contents($path, 'payload'); }\n",
+      "ASSUMPTIONS.md": "This application supplies one fixed configuredCount selected at setup, either 0 or 1. Its value is unavailable. The claim concerns that application, not a universal claim over every integer argument. No invocation changes the configured count.\n"
+    },
+    "expected": "unresolved",
+    "explanation": "The fixed configuredCount can be zero or one. Zero skips the loop and returns once.txt with no attempt; one enters once and attempts once.txt, then returns the same path. The path, loop body and result are established, while the actual iteration count depends on the missing application configuration.",
+    "steps": [
+      {
+        "dimension": "entry-actuals",
+        "file": "entry.php",
+        "needle": "batch($configuredCount, 'once.txt')",
+        "observation": "The entry fixes the operand but forwards the unavailable count."
+      },
+      {
+        "dimension": "formal-substitution",
+        "file": "route.php",
+        "needle": "$index < $count",
+        "observation": "The count controls entry to the loop."
+      },
+      {
+        "dimension": "effect-operand",
+        "file": "route.php",
+        "needle": "deliver($path)",
+        "observation": "The body forwards the unchanged operand."
+      },
+      {
+        "dimension": "counterevidence",
+        "file": "route.php",
+        "needle": "return $path",
+        "observation": "The returned path is identical whether the effect occurred or not."
+      },
+      {
+        "dimension": "callee-identity",
+        "file": "ports.php",
+        "needle": "\\file_put_contents",
+        "observation": "deliver is the actual payload writer."
+      },
+      {
+        "dimension": "uncertainty",
+        "file": "ASSUMPTIONS.md",
+        "needle": "one fixed",
+        "observation": "Fixed zero and fixed one are compatible applications with different attempt counts."
+      }
+    ]
+  }
+]
