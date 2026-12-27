@@ -10,10 +10,12 @@ import {
   families,
   investigationCases,
   prepareInvestigationFixture,
+  sourceCheckpoint,
+  sourceFiles,
 } from "./fixture.mjs";
 import { sourceHash } from "../evaluate.mjs";
 
-test("draft reference wiring retains equal family weight without claiming adjudication", () => {
+test("reference wiring retains equal family weight without claiming adjudicated model outcomes", () => {
   const result = evaluateInvestigationReviews(authorReferenceReviews());
   assert.equal(investigationCases.length, 20);
   for (const family of families)
@@ -26,13 +28,33 @@ test("draft reference wiring retains equal family weight without claiming adjudi
   assert.equal(result.summary.independentlyAdjudicated, 0);
   assert.equal(
     result.referenceStatus,
-    "draft-awaiting-separate-source-reference-review",
+    "source-reference-reviewed-awaiting-comparison-freeze",
   );
+  assert.equal(corpus.referenceRevision, 2);
   assert.equal(new Set(investigationCases.map((row) => row.id)).size, 20);
   for (const row of investigationCases) {
     assert.ok(row.evidenceScopes.length >= 3);
     assert.ok(row.requiredDimensions.length >= 5);
   }
+});
+
+test("the decorated-function checkpoint cannot select the writer's earlier return", () => {
+  const row = investigationCases.find((item) => item.id === "p-36ab");
+  const checkpoint = row.requiredEvidence.find(
+    (item) => item.key === "p-36ab.uncertainty.5",
+  );
+  const source = sourceFiles[checkpoint.path];
+  assert.throws(
+    () => sourceCheckpoint(source, "return path", checkpoint),
+    /Ambiguous author source checkpoint/u,
+  );
+  assert.equal(
+    source
+      .split("\n")
+      .slice(checkpoint.startLine - 1, checkpoint.endLine)
+      .join("\n"),
+    "    def memory(path: str) -> str:\n        return path",
+  );
 });
 
 test("reviewer target hashes all bytes and excludes author answers and proof obligations", async () => {

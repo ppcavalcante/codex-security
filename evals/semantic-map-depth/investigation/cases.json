@@ -431,7 +431,7 @@
       {
         "dimension": "uncertainty",
         "file": "ports.py",
-        "needle": "return path",
+        "needle": "    def memory(path: str) -> str:\n        return path",
         "observation": "The selected memory function returns the path with no file attempt."
       }
     ]

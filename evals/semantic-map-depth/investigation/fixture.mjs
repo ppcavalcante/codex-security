@@ -5,10 +5,11 @@ import { evaluateDepthReviews, sourceHash } from "../evaluate.mjs";
 
 export const families = ["go", "javascript", "python", "java", "php"];
 export const corpus = {
-  id: "source-investigations-draft-1",
+  id: "source-investigations-v1",
   version: 1,
+  referenceRevision: 2,
   authorship: "Implementation-author-controlled synthetic functional study",
-  status: "draft-awaiting-separate-source-reference-review",
+  status: "source-reference-reviewed-awaiting-comparison-freeze",
 };
 
 export const taskContract = `Analyze the supplied synthetic sources without executing them.
@@ -49,6 +50,21 @@ function caseDirectory(row) {
   return `source/${row.family}/${row.id.replaceAll("-", "_")}/`;
 }
 
+/** A checkpoint must identify one source fragment, not the first namesake. */
+export function sourceCheckpoint(source, needle, { key, path }) {
+  const start = source.indexOf(needle);
+  if (start < 0) throw new Error(`Missing author source checkpoint: ${key}`);
+  if (source.indexOf(needle, start + 1) >= 0)
+    throw new Error(`Ambiguous author source checkpoint: ${key}`);
+  const startLine = source.slice(0, start).split("\n").length;
+  return {
+    key,
+    path,
+    startLine,
+    endLine: startLine + needle.split("\n").length - 1,
+  };
+}
+
 for (const row of drafts) {
   const prefix = caseDirectory(row);
   for (const [file, text] of Object.entries(row.files))
@@ -66,19 +82,10 @@ export const investigationCases = drafts
     }));
     const requiredEvidence = row.steps.map((step, index) => {
       const path = prefix + step.file;
-      const line = sourceFiles[path]
-        .split("\n")
-        .findIndex((text) => text.includes(step.needle));
-      if (line < 0)
-        throw new Error(
-          `Missing author source checkpoint: ${row.id}/${step.file}`,
-        );
-      return {
+      return sourceCheckpoint(sourceFiles[path], step.needle, {
         key: `${row.id}.${step.dimension}.${index}`,
         path,
-        startLine: line + 1,
-        endLine: line + 1,
-      };
+      });
     });
     return {
       id: row.id,
@@ -176,7 +183,7 @@ export function evaluateInvestigationReviews(reviews, adjudications = []) {
     referenceStatus: corpus.status,
     limitations: [
       ...result.limitations,
-      "Author explanations have not yet received separate source review. Hash and citation checks do not establish semantic truth.",
+      "References received a separate Orca/Codex source assessment with matching requested model settings and a verified checkpoint correction. This is not independent human validation; hash and citation checks alone do not establish semantic truth.",
       "No reviewer outcome or security-effectiveness claim follows from this fixture or its author reference examples.",
       "Designed structural differences do not establish that the study avoids the earlier ceiling or generalizes to real audits.",
     ],

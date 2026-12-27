@@ -1,8 +1,9 @@
-# Source investigation study draft
+# Source investigation study
 
 This is a new, implementation-author-controlled synthetic functional study.
-It is **awaiting separate source/reference review**. No reviewer outcome or
-independent authorship is established by its fixture, references or tests. It
+Its references received a **separate Orca/Codex source assessment**,
+including source findings frozen before author references were supplied. No
+comparison reviewer outcome or independent authorship is established. It
 neither retries nor completes earlier stopped production-source reviews.
 
 There are twenty new multi-file cases, four for each family: Go, JS/TS, Python,
@@ -24,7 +25,7 @@ harder benchmark or an advantage for maps. The claim is about each actual fixed
 application under its written assumptions. Alternative compatible applications
 justify unresolved conclusions; there is no hidden universal callback quantifier.
 
-`cases.json` contains draft author references and meaningful source checkpoints.
+`cases.json` contains author references and meaningful source checkpoints.
 It belongs to the trusted harness, outside reviewer targets. `fixture.mjs`
 exports source files, case metadata, source-bound author examples and
 `prepareInvestigationFixture(destination)`. Preparation writes only neutral
@@ -36,8 +37,9 @@ Use the existing [source authoring brief](../reasoning/AUTHORING.md),
 [assessment helpers](../reasoning/assessment.mjs) and
 [actor/preparation/usage helpers](../values/README.md). Before model comparisons:
 
-1. Have a separate source reviewer examine every question, assumption and author
-   trace. Preserve any corrections and refreeze before observing reviewer results.
+1. Retain the completed separate source assessment and its correction history.
+   For any later source/reference change, repeat the relevant source review and
+   refreeze before observing comparison reviewer results.
 2. Record author/reviewer provenance. A fresh same-model conversation is a
    separate assessment, not independent human validation or independent authorship.
 3. Freeze actual regular/fork payloads, engine/compiler pins, source/task hashes,
@@ -54,6 +56,32 @@ The shared evaluator checks identities, exact snapshot citations and required
 source coverage. It does not prove author or model reasoning true. Source syntax
 and compiler checks likewise do not settle the claimed behaviors. No target
 application, test or build should be executed during the study.
+
+## Reference review and correction
+
+A fresh Orca-launched Codex reviewer was configured with the author's observed
+model/effort settings, `gpt-6.1-sol` / `high`. It first assessed all twenty
+questions from source without the author answers; those findings and 66 exact
+citations were frozen. Only then did it receive the author references and inspect
+all 114 required checkpoints. It accepted nineteen references and requested one
+checkpoint correction while retaining every conclusion label.
+
+The Python decorator case `p-36ab` originally located a generic `return path`
+anchor at line 5 inside the unused file writer. The intended evidence was the
+selected nonwriting `memory` body at lines 8–9. Reference revision 2 uses a
+unique multiline anchor for that complete body. Checkpoint construction rejects
+ambiguous repeated anchors rather than silently selecting the first occurrence;
+a regression covers this observed failure. Programs, questions, conclusions,
+explanations and author example reviews are unchanged.
+
+The same reviewer statically verified the correction and that the other nineteen
+acceptances carry forward. Original findings, submitted references, assessments
+and correction records remain separate local artifacts. Correction verification
+did not inspect or execute the harness; its regression is a separate code check.
+This process is a separate model assessment, not independent human validation.
+No comparison condition or model-quality result follows from it.
+
+## Preparation and next comparison
 
 For map preparation, generate the neutral target outside the plugin, credential
 and configured private state directories. Use the existing build tool with

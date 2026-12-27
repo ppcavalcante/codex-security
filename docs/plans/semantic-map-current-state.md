@@ -53,13 +53,19 @@ Passing installation, evidence delivery or citation checks does not establish a
 finding-quality advantage. Earlier stopped production-source reviews remain
 incomplete; no withheld results are recovered or retried by this work.
 
-The new [source investigation draft](../../evals/semantic-map-depth/investigation/README.md)
+The new [source investigation study](../../evals/semantic-map-depth/investigation/README.md)
 has twenty varied multi-file cases with four per family, including two JS and
 two TS cases. It covers implementation/resource selection, mutable state and
 actual/formal substitutions, cleanup/exception order and unavailable fixed
 application bindings. Author references and source obligations remain outside
-reviewer targets. The draft is implementation-author-controlled and awaits a
-separate source-reference assessment before comparison runs.
+reviewer targets. It remains implementation-author-controlled. A fresh Orca
+reviewer recorded source conclusions before receiving author references, then
+assessed all twenty references and 114 checkpoints. It found one checkpoint
+citing the wrong Python function; reference revision 2 corrects it, with a
+regression for ambiguous anchors. The reviewer verified that correction without
+changing programs, questions or conclusions. This is a separate model assessment
+configured with the same model settings, not independent human validation or a
+comparison outcome.
 
 Local map preparation used all five base maps and compiler backends, preserving
 full source and module metadata. Every entry file was listed; partial/unresolved
@@ -67,7 +73,7 @@ bindings and native diagnostics remain visible. A failed state-overlapping setup
 was retained before generating a separate source target, with source bytes and
 the path guard unchanged. No model comparison follows from this qualification.
 
-Next: resolve the separate reference review, preserve corrections, then freeze
+Next: retain the accepted reference and correction history, then freeze
 source/reference versions, matched regular/fork payloads, actual model/settings,
 order and preparation conditions. Compare regular, optional map use and explicit
 assistance as separate treatments. Assess source-established obligations,
