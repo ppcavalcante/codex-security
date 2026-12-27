@@ -3,9 +3,10 @@
 ## Separate source, bundled runtime artifacts
 
 OpenSemantic Maps is independently maintained as a shared dependency for
-multiple products. This fork consumes a pinned, generated snapshot and ships
-that revision's actual license and notices. Source publication remains separate
-from this consumer integration.
+multiple products. Its source is public at
+[OpenSemantic Maps](https://github.com/ppcavalcante/opensemantic-maps) under
+Apache-2.0. This fork consumes a pinned, generated snapshot and ships that
+revision's actual license and notices.
 
 The map project owns its API vocabulary, role/facet definitions, map sources,
 generators, coverage data, compiler-oracle sources, tests and accepted engine
@@ -54,10 +55,11 @@ for each authorized target and are not part of the shipped map dependency.
 
 ## Publication status and release requirements
 
-The map owner has authorized publishing this fork with its bundled generated
-rules and vocabulary while preparing the separate source project for open
-source. Publishing this snapshot does not change the source repository's
-visibility or establish published license terms for that snapshot.
+The OpenSemantic Maps source is public. The bundled snapshot remains pinned to
+`ba31b616c3c4f3099842deab5e341a3a9d42392c`, which is available in the public
+repository. Its successor `f334baad263ad7a7abeafb720e86380e14ec1093` changes only
+the README; publication does not require rebuilding the qualified bundle or
+changing its source pin.
 
 The selected source revision contains an Apache-2.0 `LICENSE` and its actual
 `NOTICE`. The importer copies both unchanged, and the plugin's shipping contract
@@ -65,9 +67,9 @@ carries them into the SDK package and native marketplace. They remain separate
 from the bundled TypeScript parser's notices and Opengrep's distribution terms.
 
 Public source release, this fork's publication, and package distribution are
-separate actions. Source publication remains pending; do not describe the
-dependency as an already released open-source
-package. The existing semantic-maps checkout remains independently maintained.
+separate actions. Source availability does not establish a published npm package
+or a portable compiler installer. The map project remains independently
+maintained.
 
 The current source bundle requires stock Opengrep `1.30.0` at the full commit
 recorded in its manifest. This differs from the earlier local custom-engine
@@ -84,7 +86,7 @@ map project's `docs/BUILD.md`; do not substitute a release download solely
 because its version matches. The first dependency/tester platform is macOS
 arm64. Linux/Windows qualification remains separate.
 
-Once source releases exist, consume reviewed releases by immutable revision and
+Consume reviewed source updates by immutable revision and
 digest, document the required engine/toolchain versions, and verify packaged
 licenses and installation on each supported company platform. Users should not
 need access to a maintainer's checkout or machine-specific paths.

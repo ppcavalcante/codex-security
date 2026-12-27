@@ -45,8 +45,10 @@ alone does not mean every Codex task invokes mapping or every reviewer uses it.
 The [ownership and distribution model](../../../docs/semantic-map-distribution.md)
 keeps map source in a separate project and bundles a pinned generated snapshot
 with this fork, including that source revision's `LICENSE` and `NOTICE`.
-Source publication remains the owner's decision. Pattern-only use reads the
-bundled artifact without fetching or requiring access to the source repository.
+The source is public at
+[OpenSemantic Maps](https://github.com/ppcavalcante/opensemantic-maps) under
+Apache-2.0. Pattern-only use reads the bundled artifact without fetching or
+requiring a source checkout.
 
 ## Install the dependencies
 
@@ -284,7 +286,7 @@ context and the source review continues. Completed reports remain immutable.
 ## Local compiler proof
 
 Compiler enrichment currently connects the trusted JavaScript/TypeScript Node
-and Express oracle to the same private source snapshot. It uses pinned compiler
+and Express oracle to the same pinned source snapshot. It uses pinned compiler
 and typings packages from an installed semantic-maps toolchain. It does not
 execute target scripts or load project tsconfig plugins or dependency code.
 The same revision-specific configuration can also enable Go overlays/static
