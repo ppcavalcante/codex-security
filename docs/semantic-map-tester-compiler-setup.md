@@ -6,6 +6,13 @@ analysis. The basic [tester install](semantic-map-tester-setup.md) remains usefu
 without it. A backend is ready only when it actually analyzes the selected
 files; a configuration file alone is insufficient.
 
+The integration's release targets are macOS and Linux. This procedure is
+qualified on macOS arm64 only. Linux needs its own accepted engine/runtime
+builds and all-five-family qualification; the Java and PHP pins below must not
+be bypassed or copied as if they were Linux runtime identities. Native Windows
+provisioning is outside the current scope. See the
+[platform plan](plans/semantic-map-platforms.md).
+
 ## Required trusted runtimes
 
 Use the source revision in `candidate.json`:

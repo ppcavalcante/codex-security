@@ -39,9 +39,12 @@ payloads, inventories and receipts remain separate, and model/provider/auth
 settings were preserved. The portable packet carries no per-machine runtime
 configuration. Full SDK checks for its unchanged runtime remain qualified.
 
-A genuine second-Mac installation is an explicit first-tester outcome. Linux
-and Windows dependency qualification and portable compiler provisioning remain
-unfinished. The human-owned root README still needs its `Use this fork`
+A genuine second-Mac installation is an explicit first-tester outcome. The
+Semantic Maps integration targets macOS and Linux, with Linux qualification
+and portable compiler provisioning unfinished. Native Windows provisioning is
+outside the current release scope; upstream CLI/SDK platform behavior remains.
+The [platform plan](semantic-map-platforms.md) records the qualification gates.
+The human-owned root README still needs its `Use this fork`
 publication/licensing paragraph updated; agents leave it unchanged.
 
 ## Analysis-quality work

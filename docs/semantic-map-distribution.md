@@ -84,7 +84,10 @@ A version string alone cannot distinguish every source build reporting
 `1.30.0`. Build the engine at the manifest's exact source commit following the
 map project's `docs/BUILD.md`; do not substitute a release download solely
 because its version matches. The first dependency/tester platform is macOS
-arm64. Linux/Windows qualification remains separate.
+arm64. The integration targets macOS and Linux; Linux qualification is pending.
+Native Windows dependency provisioning is outside this release scope. This
+does not remove upstream CLI/SDK platform behavior. See the
+[platform plan](plans/semantic-map-platforms.md).
 
 Consume reviewed source updates by immutable revision and
 digest, document the required engine/toolchain versions, and verify packaged

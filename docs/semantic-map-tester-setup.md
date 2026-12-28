@@ -2,8 +2,10 @@
 
 This is an assisted pilot for **macOS arm64**, using a supplied local plugin
 marketplace. [OpenSemantic Maps](https://github.com/ppcavalcante/opensemantic-maps)
-is public under Apache-2.0. Linux/Windows qualification and portable compiler
-provisioning remain separate work.
+is public under Apache-2.0. The integration targets **macOS and Linux**;
+Linux qualification and portable compiler provisioning remain work. Native
+Windows is outside the current Semantic Maps release scope. See the
+[platform plan](plans/semantic-map-platforms.md) for qualification gates.
 
 | Mode             | Installation                                                | What to exercise                                                                                                               |
 | ---------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

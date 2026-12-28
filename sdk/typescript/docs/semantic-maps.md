@@ -60,10 +60,12 @@ requires **stock 1.30.0** at commit
 A release download with the same version string is not necessarily that commit.
 MCP status checks the version string; setup must establish source provenance.
 The earlier `1.30.0-semantic.2` preview remains a different historical condition.
-The first tester platform is macOS arm64; Linux/Windows remain unqualified for
-this dependency release. This checkout does not provide an engine download.
-Keep companion DLLs
-beside `opengrep.exe` on Windows. The mapping runtime does not install or update
+The first tester platform is macOS arm64. The Semantic Maps integration targets
+macOS and Linux; Linux qualification is pending. Native Windows dependency
+provisioning is outside the current release scope, without removing upstream
+CLI/SDK platform behavior. See the
+[platform plan](../../../docs/plans/semantic-map-platforms.md).
+This checkout does not provide an engine download. The mapping runtime does not install or update
 the executable. Local marketplace updates must preserve existing operator-owned
 runtime provisioning; a raw generated stage does not contain machine-specific
 PATH settings. Native-plugin provisioning does not change your shell's PATH;
