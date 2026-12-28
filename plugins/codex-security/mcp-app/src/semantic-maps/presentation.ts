@@ -8,7 +8,7 @@ export function semanticMapCoverageSummary(value: unknown) {
   const characters = (value: unknown) =>
     typeof value === "string" ? value.length : 0;
   const compiler = asRecord(coverage.compiler);
-  return {
+  const summary = {
     mode: coverage.mode,
     supportedFiles: coverage.supportedFiles,
     ...(coverage.languages ? { languages: coverage.languages } : {}),
@@ -117,6 +117,31 @@ export function semanticMapCoverageSummary(value: unknown) {
         }
       : {}),
   };
+  // Coverage aggregates repeat the backend messages. Keep every distinct text
+  // at its most specific available level instead of printing it three times.
+  const presentedCompiler = asRecord(summary.compiler);
+  if (presentedCompiler) {
+    const backendLimits = new Set(
+      Object.values(presentedCompiler).flatMap((value) => {
+        const limits = asRecord(value)?.limitations;
+        return Array.isArray(limits) ? limits : [];
+      }),
+    );
+    const compilerLimits = presentedCompiler.limitations;
+    if (Array.isArray(compilerLimits))
+      presentedCompiler.limitations = compilerLimits.filter(
+        (text) => !backendLimits.has(text),
+      );
+    const inherited = new Set([
+      ...backendLimits,
+      ...(Array.isArray(compilerLimits) ? compilerLimits : []),
+    ]);
+    if (Array.isArray(summary.limitations))
+      summary.limitations = summary.limitations.filter(
+        (text) => !inherited.has(text),
+      );
+  }
+  return summary;
 }
 
 export function semanticMapModelContext(context: Record<string, unknown>) {

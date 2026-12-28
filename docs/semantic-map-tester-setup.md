@@ -15,6 +15,12 @@ the optional compiler backends. Record the mode actually used.
 
 ## 1. Get the packet and prerequisites
 
+Download the archive and checksum from the
+[initial tester prerelease](https://github.com/ppcavalcante/codex-security/releases/tag/semantic-maps-pilot-20261228).
+Use the installation, exercise and feedback guides inside that packet so they
+match its recorded candidate. This is an assisted pilot; compiler provisioning
+and a genuine second-machine installation are still tester outcomes.
+
 The maintainer supplies `codex-security-testers-macos-arm64.tar.gz` and its
 SHA-256 through the group's artifact channel, plus the qualified engine
 separately or its build instructions. For the compiler-context pilot, arrange
@@ -52,10 +58,10 @@ parent directory for each candidate so extraction preserves previous versions.
 For this pilot:
 
 ```sh
-mkdir -p "$HOME/.local/share/codex-security-testers/pilot-20261227"
+mkdir -p "$HOME/.local/share/codex-security-testers/pilot-20261228"
 tar -xzf codex-security-testers-macos-arm64.tar.gz \
-  -C "$HOME/.local/share/codex-security-testers/pilot-20261227"
-export TESTER_PACKET="$HOME/.local/share/codex-security-testers/pilot-20261227/codex-security-testers"
+  -C "$HOME/.local/share/codex-security-testers/pilot-20261228"
+export TESTER_PACKET="$HOME/.local/share/codex-security-testers/pilot-20261228/codex-security-testers"
 cat "$TESTER_PACKET/candidate.json"
 ```
 

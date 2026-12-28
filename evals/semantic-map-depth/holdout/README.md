@@ -78,6 +78,17 @@ from an observed query is distinct from a query whose response is unobserved.
 Never recover IDs from partial JSON, submitted arguments or model assertions.
 Keep the original event record and the visibility limitation.
 
+`transport.mjs` exports `nativeBindingEvidence(events, execution, reviews)` for
+the owned native session's outer tool replies within its execution window. It
+counts output truncation separately from direct MCP previews and reads complete
+returned JSON records, including staged metadata and declaration emissions.
+It does not reconstruct clipped JSON or recover receipts from arguments,
+terminal output strings or identifiers in prose. Distinct packets for one query
+remain separate observations, so a later metadata/preview packet cannot erase a
+previous complete frame. A query receipt in a metadata header proves neither
+source-body delivery nor inspection. Compare these results with direct MCP
+execution evidence without adding overlapping counts.
+
 A code-mode projection can preserve a query receipt but return only selected
 binding fields. `projectedFrameObservations` retains those received previews
 separately. Missing argument or association arrays remain unknown, and a declared

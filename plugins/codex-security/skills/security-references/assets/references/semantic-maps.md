@@ -15,13 +15,123 @@ When a preparation ID was supplied, later call status or query with `{targetPath
 
 Build scope and review focus serve different purposes. Keep authorized project/module source and required in-scope compiler inputs in the inventory, then focus using query `path` and `function`. Narrowing build paths to entry files can remove supporting declarations, Go module files or Python stubs. A focused query cannot restore excluded context. Do not expand an assigned scope to repair compiler errors; use source and explicit uncertainty when supporting inputs are outside it.
 
-Full file reviews with `includeControls:true` return `captureContext` when the selected file is captured, even if no primary lead or function body matches. It reports the file hash, captured same-language source count, captured function count, extra compiler-input capture/count, whether the backend listed the file, available binding counts for that file, and project/local diagnostic counts. A listed file or available backend is not successful type resolution. An empty binding list is not proof of no calls. Unknown historical metadata stays `null`; extra compiler-input counts describe the recorded Go module/Python stub inputs, not an inferred dependency closure. Worker scope filters source/input metadata before counting, and saved snapshots retain their historical hashes. Navigation and ordinary queries do not add this context. Full diagnostic text remains in the existing diagnostic contexts and inventory details.
-3. Retain `inventoryId`, `targetPath`, `snapshot`, freshness, and coverage. Query with `query_codex_security_semantic_map`; filter by `role`, `facet`, exact `api`, literal file/directory `path`, or exact `function`. `kind` is `points` by default, or `source-sink`, `sink-sanitizer`, `entrypoint-guard`. Page selected queries with `offset` and `limit` (defaults 0 and 50) as needed for the investigation; `nextOffset` identifies remaining results, not completed review. Tests are omitted unless `includeTests: true`.
-4. Share the question, ID, target, authorized scope, snapshot, and relevant query with assigned investigators; include `includeControls: true` for control review. Deep Scan worker tools bind the target and intersect the request with their coordinator-supplied scope, including resumed workers. A saved inventory survives MCP restart. Check freshness on reuse; rebuild after relevant edits. A stale query describes historical source. Omit `inventoryId` to prepare or reuse current source within the worker’s bound scope; supplying an ID always queries that saved snapshot.
+Full file reviews with `includeControls:true` return `captureContext` when the selected file is captured, even if no primary lead or function body matches. It reports the file hash, captured same-language source count, captured function count, extra compiler-input capture/count, whether the backend listed the file, available binding counts for that file, and project/local diagnostic counts. A listed file or available backend is not successful type resolution. An empty binding list is not proof of no calls. Unknown historical metadata stays `null`; extra compiler-input counts describe the recorded Go module/Python stub inputs, not an inferred dependency closure. Worker scope filters source/input metadata before counting, and saved snapshots retain their historical hashes. Navigation and ordinary queries do not add this context. Full diagnostic text remains in the existing diagnostic contexts and inventory details. 3. Retain `inventoryId`, `targetPath`, `snapshot`, freshness, and coverage. Query with `query_codex_security_semantic_map`; filter by `role`, `facet`, exact `api`, literal file/directory `path`, or exact `function`. `kind` is `points` by default, or `source-sink`, `sink-sanitizer`, `entrypoint-guard`. Page selected queries with `offset` and `limit` (defaults 0 and 50) as needed for the investigation; `nextOffset` identifies remaining results, not completed review. Tests are omitted unless `includeTests: true`. 4. Share the question, ID, target, authorized scope, snapshot, and relevant query with assigned investigators; include `includeControls: true` for control review. Deep Scan worker tools bind the target and intersect the request with their coordinator-supplied scope, including resumed workers. A saved inventory survives MCP restart. Check freshness on reuse; rebuild after relevant edits. A stale query describes historical source. Omit `inventoryId` to prepare or reuse current source within the worker’s bound scope; supplying an ID always queries that saved snapshot.
+
+## Deliver selected evidence
+
+In code orchestration, retain the successful structured reply in `store` and emit metadata separately from selected declarations. Emit one selected declaration or caller packet per outer reply, preserving its source, hashes, controls, full argument/formal bindings, values and gaps. Printing an entire batch or both MCP representations can truncate evidence even when every query succeeds. Coverage summaries retain backend limitations at their most specific available level; parent arrays omit identical inherited copies. Full inventory details remain unchanged.
+
+For example, set `targetPath`, `inventoryId`, `file` and `functionName` from the authorized target and exact returned references. Use the query tool's discovered name if its namespace differs. This first call retains the full reply and emits metadata and source identities, without declaration bodies:
+
+```js
+const reply =
+  await tools.mcp__codex_security__query_codex_security_semantic_map({
+    targetPath,
+    inventoryId,
+    kind: "sink-sanitizer",
+    path: file,
+    function: functionName,
+    includeControls: true,
+  });
+store("semanticReview", reply);
+if (reply.isError) {
+  text(reply);
+} else {
+  const data = reply.structuredContent;
+  const fields = [
+    "results",
+    "functionContexts",
+    "resolutionFunctionContexts",
+    "callSources",
+    "resolutionSources",
+    "callbackSources",
+    "bindingDiagnosticContexts",
+  ];
+  const header = Object.fromEntries(
+    Object.entries(data).filter(([key]) => !fields.includes(key)),
+  );
+  text({
+    ...header,
+    results: [],
+    emission: "metadata-only",
+    selections: fields.flatMap((field) =>
+      (data[field] ?? []).map((value, index) => {
+        const source = value.source ?? value.reference ?? value;
+        return {
+          field,
+          index,
+          language: value.language,
+          reference: value.reference,
+          source: {
+            file: source.file,
+            function: source.function,
+            startLine: source.startLine ?? source.functionLine,
+            startColumn: source.startColumn ?? source.functionColumn,
+            endLine: source.endLine,
+            endColumn: source.endColumn,
+            fileSha256: source.fileSha256,
+          },
+        };
+      }),
+    ),
+  });
+}
+```
+
+After checking the returned file, declaration bounds and hash, select its actual `field` and `index` from that header. Set `selection` to that checked entry, for example `{field: "results", index: 0}`. Run it in a separate outer call. It emits the original record unchanged under its original collection, so a helper is not relabeled as a primary lead:
+
+```js
+const data = load("semanticReview").structuredContent;
+const { field, index } = selection;
+const packet = {
+  queryReceipt: data.queryReceipt,
+  inventoryId: data.inventoryId,
+  snapshot: data.snapshot,
+  emission: { field, index },
+  results: [],
+};
+packet[field] = [data[field][index]];
+text(packet);
+```
+
+A metadata header or source reference does not establish that its declaration was inspected. Follow relevant callers, helper returns and deduplicated source tables with their returned references. A selected context can contain many incoming callers and exceed one outer reply. Inspect its keys and array counts in storage before emitting it. For a large context, use an exact component path inside the selected record, for example `["callBindings", 0]` for one complete binding frame, `["callerBindingContexts", 0, "callers", 0]` for one caller, or `["source"]` for its body. If that caller is also large, select its body or a complete binding through a deeper path. Emit each component in a separate outer call:
+
+```js
+const data = load("semanticReview").structuredContent;
+const { field, index } = selection;
+const record = data[field][index];
+const value = componentPath.reduce((part, key) => part[key], record);
+const source = record.source ?? record.reference ?? record;
+text({
+  queryReceipt: data.queryReceipt,
+  inventoryId: data.inventoryId,
+  snapshot: data.snapshot,
+  results: [],
+  emission: { field, index, componentPath, partialRecord: true },
+  selectedRecord: {
+    language: record.language,
+    reference: record.reference,
+    source: {
+      file: source.file,
+      function: source.function,
+      startLine: source.startLine ?? source.functionLine,
+      startColumn: source.startColumn ?? source.functionColumn,
+      endLine: source.endLine,
+      endColumn: source.endColumn,
+      fileSha256: source.fileSha256,
+    },
+  },
+  fragment: value,
+});
+```
+
+`fragment` is the unchanged value at that original path, not a complete declaration packet. Missing sibling fields remain uninspected, not empty. A complete binding frame retains its original arguments, target parameters, associations and gaps; do not replace it with an ID/status preview. Inspect the selected source body, relevant controls, caller bindings, returned values and counterevidence through their own paths. `resolutionFunctionContexts` identify declarations by `reference`; their bodies can be separate entries in `resolutionSources`. Select a `bindingDiagnosticContexts` entry for its full diagnostic text; a large entry can be emitted one `records` item at a time through the same component recipe. Retain the original receipt and exact component path with every fragment. The stored full reply stays unchanged. Fragment receipts do not establish full-record delivery, and the complete-packet collector does not reconstruct full frames from partial fragments.
+
+Retain the full error reply and continue the active workflow under its existing mapping-failure policy. A later compact projection does not prove that earlier clipped fields were delivered. Choose queries to resolve the investigation question, rather than to satisfy a query count or one-query-per-language target.
 
 ## Record investigated leads
 
-When host preparation already supplied an inventory, reuse it and start with selected leads in the assigned scope. Each composition group and its navigation entry have the same `leadId`, derived from source snapshot, query kind, and function identity. Query the group's kind, file and exact returned function with the default full view to retrieve its points. Issue navigation and selected evidence queries separately from large source-output commands. When using code orchestration, emit a successful reply's `structuredContent` once rather than serializing both MCP text and structured copies. For an error reply, retain the full reply and diagnostic text. Each successful query returns `queryReceipt` with a unique `id`, inventory/snapshot, query filters, returned count, and returned lead IDs. A receipt records returned data, not source access or validation.
+When host preparation already supplied an inventory, reuse it and start with selected leads in the assigned scope. Each composition group and its navigation entry have the same `leadId`, derived from source snapshot, query kind, and function identity. Query the group's kind, file and exact returned function with the default full view to retrieve its points. Issue navigation and selected evidence queries separately from large source-output commands. When using code orchestration, follow [Deliver selected evidence](#deliver-selected-evidence): retain the structured reply and emit metadata separately from selected evidence, without printing both MCP representations. For an error reply, retain the full reply and diagnostic text. Each successful query returns `queryReceipt` with a unique `id`, inventory/snapshot, query filters, returned count, and returned lead IDs. A receipt records returned data, not source access or validation.
 
 For a lead you actually investigate, add the following optional `semanticMap` data to its existing `reviewState.surfaces` row through the normal scan-draft tool. Copy IDs from the returned results. Retain the investigation question, normal disposition and source-backed decision in `notes`. Ask which attacker-controlled value can reach the sensitive operation and which control protects that value on that path. Read callers and middleware where enforcement may occur outside the function. Reconcile overlapping observations in the same surface.
 
@@ -58,7 +168,7 @@ Read the source, callers, enforcement point, and counterevidence before making a
 
 For diff review, inventory only the selected current paths; inspect deleted source at the requested baseline separately. For patching or verification, rebuild after edits and verify the actual changed behavior. A disappearing POI does not prove a fix.
 
-The result reports its actual mode. Pattern-only mode has no compiler-derived type facts or overlays. An operator-configured local compiler toolchain enriches JS/TS Node and Express using pinned oracle facts; other languages remain pattern-only. The oracle reads the private source snapshot and its trusted typings, not project scripts or tsconfig plugins; unresolved imports and resolution diagnostics remain coverage gaps. JS/TS uses a bundled syntax parser for function spans, including function columns; it does not load a project's tsconfig or execute its code. Zero unreviewed symbols describes the enumerated API surface, not complete call-site recall. The result retains unsupported files, missing anchors, engine errors and skipped paths. Historical corpus measurements, particularly overlay-assisted recall, do not establish recall on this target. C# has no bundled map yet.
+The result reports its actual mode. Pattern-only mode has no compiler-derived type facts or overlays. Configured compiler backends can enrich Go, JS/TS, Python, Java and PHP with their available API identities, bindings and diagnostics. Inspect each family's actual coverage and [compiler evidence contract](semantic-map-compiler-evidence.md); backend availability does not establish complete resolution. The oracles read the private source snapshot and trusted toolchain inputs, without running target scripts or installing target dependencies. Unresolved imports and native diagnostics remain coverage gaps. JS/TS uses a bundled syntax parser for function spans, including function columns; it does not load a project's tsconfig or execute its code. Zero unreviewed symbols describes the enumerated API surface, not complete call-site recall. The result retains unsupported files, missing anchors, engine errors and skipped paths. Historical corpus measurements, particularly overlay-assisted recall, do not establish recall on this target. C# has no bundled map yet.
 
 ## Compact navigation
 
@@ -94,112 +204,54 @@ New inventories include `coverage.languages`: selected map IDs, supported file c
 
 JS/TS compiler overlays and direct Express route relationships, Go compiler overlays/static declaration references, Python/Java API-resolution facts, and PHP API/type facts with scoped overlays have distinct capabilities. Captured function bodies alone do not imply compiler or relationship support for a language. Missing compiler or relationship support is distinct from finding no relevant operation in the source.
 
+## Compiler and binding reference
+
+The detailed backend contracts are in [Compiler and binding evidence](semantic-map-compiler-evidence.md). Select the relevant language or evidence section; read long references in sections so outer tool replies retain the needed text. The following topic links preserve the existing navigation anchors.
+
 ## Go oracle and static declaration references
 
-An operator can add a `go` runtime to the existing revision-specific compiler toolchain configuration. Go analysis then captures in-scope `go.mod` and `go.sum` files in the immutable inventory and its freshness/cache identity. A worker whose scope omits its module manifest retains pattern matching without Go compiler facts. The oracle reads the private captured source, uses the selected local Go toolchain and offline module cache, disables workspaces, automatic toolchain downloads, cgo and target-supplied Go flags, and never executes the target application. A local replacement outside the captured root prevents analysis of that module. Unavailable dependencies and package errors remain explicit diagnostics and coverage gaps.
-
-Use `kind: "calls"` on the existing query tool to inspect Go declaration references. `path`/`function` select either endpoint; optional role/facet/API filters match mapped points at either resolved endpoint. Full replies return deduplicated `callSources` with captured endpoint bodies; navigation omits bodies. Selected full function compositions also include related `callContexts` and only the additional endpoint bodies. Broad function navigation reports `relatedCalls`. Both endpoints must remain inside the worker's assigned scope, and pagination and test filters still apply.
-
-These are static declaration edges from the pinned Go oracle, not exact call-site spans or a proven runtime call chain. Interface calls, function values, unsupported generic-call forms and missing dependencies can omit edges. Calls inside nested closures can be attributed to their enclosing named function. A file/line address without a unique captured declaration stays unresolved. Missing edges do not establish unreachability or protection; inspect source, value flow and actual controls separately. Older inventories have no Go call facts and retain their historical behavior. Full oracle and overlay diagnostics remain available in inventory details; ordinary replies summarize their size and coverage.
+See [Go oracle and static declaration references](semantic-map-compiler-evidence.md#go-oracle-and-static-declaration-references).
 
 ## Python API resolution
 
-With an operator-provisioned pinned Python oracle, in-scope `.pyi` inputs join the same immutable snapshot as Python source. Stub edits invalidate freshness and reuse; narrow workers never expand scope to fetch missing stubs. The isolated interpreter analyzes captured files with pinned mypy/typeshed for Python 3.14 and the configured platform, without executing the target, installing dependencies or loading project mypy plugins/configuration. Failed resolution preserves diagnostics and supplies no partial Python facts. Inspect `coverage.compiler.python` for checked files, resolved API-form rows, gap counts, platform and limitations. Ordinary summaries retain counts; inventory details preserve complete diagnostics, checked-file lists and upstream gap rows with category/file/line. Per-language `resolvedApiUses` is distinct from `compilerOverlays`, which remains false for Python.
-
-Use `kind: "resolutions"` on the existing query tool to inspect Python standard-library API identities, including typed receivers, aliases and callable values. Paths, exact returned function names and API filters select facts. Role/facet filters apply to possible `catalogLabels`; they do not prove that the source performs that security operation. Rows retain the oracle's `call`, `write`, `ref` or `value` form, file/line, stable snapshot-scoped `leadId`, captured line `source` and structural `functionCandidates`. Full replies include unique `resolutionSources` with candidate declaration bodies; navigation omits code. Selected full function compositions include related `resolutionContexts` and only additional function bodies. Broad function navigation reports `relatedResolutions`. Worker scope and test filters still apply, including after restart. Old inventory queries retain historical facts and source and report stale when captured source or stubs change.
-
-Resolution rows are not exact expression spans, call counts, project call edges, POIs or proof of dataflow. Repeated API/form uses on one line are deduplicated. A callable value must not become a call or sink finding. Candidate functions reflect structural line containment, including outer functions, without claiming execution there: decorators, defaults, annotations and nested closures require source review. Missing imports, unchecked and ambiguous sites remain coverage gaps. The pinned oracle does not emit every mypy diagnostic; zero gap rows do not establish type correctness or complete API resolution. Older inventories have no Python resolution facts; prepare current mapping with a configured runtime when needed.
+See [Python API resolution](semantic-map-compiler-evidence.md#python-api-resolution).
 
 ## Java API resolution and suppression syntax
 
-With an operator-provisioned JDK matching the pinned surface fingerprint, the Java oracle resolves captured Java source for release 27. The trusted source launcher uses an empty classpath and an explicit runtime, omits inherited JVM injection variables, and runs no target application, build, annotation processor or compiler plugin. Only captured Java files and the pinned JDK are available; Maven/Gradle settings, third-party jars and implicit source-path discovery are not loaded. Missing dependencies or project sources can cause error-file gaps. `module-info.java` is counted and skipped. A compiler error withholds all API facts from that file, even for otherwise valid methods. A refused JDK/run supplies no partial API or sidecar facts; existing pattern matching remains available.
-
-The existing `kind: "resolutions"` query covers Python and Java. Java rows retain `language: "java"`, JDK API identity and original call/ref/write form. Their `shapes` are sets joined by API/file/line; multiple shapes can refer to different expressions or forms on the same line. A method reference is not a call. Role/facet filters apply to possible catalog labels. Full replies include captured line `source`, structural `functionCandidates` and deduplicated `resolutionSources`; navigation omits code. Selected full function compositions attach related `resolutionContexts`. `resolutionAvailability` reports whether Python/Java facts exist in this inventory, so absence differs from an analyzed file with no rows. Stable Python lead IDs and old inventories retain their meaning.
-
-Java's spans sidecar records syntactic `SuppressFBWarnings` declaration ranges, literal keys and counts of other values. It is not a general method-span or control-analysis interface. Relevant API rows and selected full POI compositions include `suppressionContexts`; navigation reports `declaredSuppressions`. Inventory details return scoped `javaSuppressions`, including syntax retained from compiler-error files. These facts do not establish annotation identity, suppression effect, authorization, protection or a reason to dismiss a finding. Review the actual source and behavior. Native structural rules capture method declarations separately, including declarations without map points.
-
-Check `coverage.compiler.java` for the emitted JDK fingerprint, checked files, resolved API-form rows, shape vocabulary, suppression count, gap categories and available diagnostics. The upstream oracle emits categories/positions and stderr, rather than full javac diagnostic text; the wrapper retains what it emits. Ordinary query summaries keep counts; inventory details preserve complete available lists and text. JDK build fingerprints and source/surface hashes must match the pinned toolchain; do not rewrite fingerprint headers to accept another runtime. Facts, bodies and suppression ranges remain snapshot-bound and worker-scoped across restart. They do not prove exact call sites, project calls, dataflow, executable reachability or complete coverage.
+See [Java API resolution and suppression syntax](semantic-map-compiler-evidence.md#java-api-resolution-and-suppression-syntax).
 
 ## PHP compiler facts
 
-A provisioned pinned PHP/PHPStan toolchain analyzes captured PHP/PHTML source using the upstream launcher and PHP 8.6 analysis model. Runtime binary/version/modules, archive/signature-file hashes, tables and stubs bindings are checked by that launcher. Each inventory gets a private copy of the exact tool inputs and its own run tree. The wrapper's isolated child omits inherited PHP ini/debug settings; the launcher retains its own fixed PHP configuration, filesystem restrictions and process supervision. No target Composer configuration, autoloader, dependency installation, vendor code, plugin or application runs. The current backend needs separate runtime and launcher qualification on other hosts.
-
-Resolved receiver/class facts generate file-scoped overlays with the pinned PHP generator. The existing `kind: "resolutions"` query also returns API/syntax call/ref/write rows tagged `language: "php"`, possible catalog labels, captured line `source`, structural function candidates and deduplicated `resolutionSources`. Full selected function compositions carry `resolutionContexts`; navigation omits code. A `literalIncludeOperand` marker is syntax evidence only, not proof of safe paths or trustworthy content. Property references are not calls. The pinned oracle can omit some first-class callable syntax, such as `strlen(...)`, without reporting a gap; empty results and zero gaps do not establish completeness. These facts are not project call edges, runtime reachability or dataflow.
-
-Inspect `coverage.compiler.php` for checked files, receiver/class and literal-operand counts, PHPStan/stubs binding, categorized gaps, available stderr and limitations. The upstream launcher reports selected extension messages and categorized PHPStan errors rather than full diagnostic text. Refused runs accept no partial facts; failed overlay generation preserves resolved API facts with an explicit limitation. Ordinary summaries retain counts, while inventory details preserve complete available diagnostics and gap rows. Scope, historical source, freshness, test filters and restart behavior follow the same contracts as the other families.
+See [PHP compiler facts](semantic-map-compiler-evidence.md#php-compiler-facts).
 
 ## Balanced language coverage
 
-Go, JS/TS, Python, Java and PHP share source capture, POIs, function compositions, local control context, evidence identity, navigation, scope and snapshot freshness. Maintain these guarantees across all five when changing shared code. All five expose API-resolution rows where a configured applicable oracle ran. Go additionally exposes static declaration references and JS/TS exposes direct Express callbacks. API/type facts still feed the existing overlays. Java suppression syntax and PHP literal markers retain their own meanings and must not become control verdicts. Compare actual capabilities and gaps, not feature labels or POI totals alone. Use per-language coverage, mixed-inventory qualification and each backend's scope/history checks to prevent a language-specific improvement from weakening others. Prioritize subsequent depth improvements by measured gaps across the supported families.
+See [Balanced language coverage](semantic-map-compiler-evidence.md#balanced-language-coverage).
 
 ## Shared API evidence across all five families
 
-Use the existing `kind: "resolutions"` query for Go and JS/TS as well as Python, Java and PHP. Go rows retain `language: "go"` and call/ref/write, including named type conversions classified by the oracle as call. JS/TS rows retain `language: "javascript"` and call/new/read/write/event without translating constructors, function values or events into calls. Python, Java and PHP lead IDs retain their established identity; Go call-edge and Express route identities also remain unchanged. `resolutionAvailability` has independent flags for `go`, `javascript`, `python`, `java` and `php`. Old inventories retain their original facts and report false for missing families; prepare current source to acquire the additional evidence.
-
-All families use the same path/function/API/catalog-label filters, captured line provenance, structural function candidates and deduplicated `resolutionSources`. Full selected function compositions attach related `resolutionContexts`, while navigation keeps counts and anchors without code. Go and JS compiler facts can expose source context even in functions with no map points. Native Go declarations and captured JS/TS syntax anchors provide those bodies; line containment can include several declarations or outer functions and does not establish execution there. Capturing an API fact does not create a security POI or change absence-query semantics.
-
-JS/TS rows can carry one `oracleShape`, chosen by the upstream priority when several uses share an API/form/file/line row. `literalArgumentIndexes` belongs only to call/new rows and records positions that are literal in every call/new of that API on the line. It is not a trusted-input or safe-path classification. `dependencyReceiver` reports a receiver's typing provenance, not loaded target code or control enforcement. The existing diagnostic channel retains pinned runtime/typing information and unresolved/error rows, including typing-file origins outside the source selection; these are not source API facts. Ordinary coverage keeps checked-file and resolution counts, with complete available lists in inventory details.
-
-Some function-value references can be omitted by the pinned JS/TS oracle without gap rows. Go interface/function-value dispatch and generic-call forms remain incomplete, and its declaration references remain separate from API forms. Neither zero gaps nor absent rows establishes complete resolution, safety or unreachability. Follow actual source and value/control paths. The shared evidence interface preserves each backend's limits rather than implying identical recall or a project call graph.
+See [Shared API evidence across all five families](semantic-map-compiler-evidence.md#shared-api-evidence-across-all-five-families).
 
 ### Reviewing selected API leads
 
-For any of the five families, copy a returned literal file path and exact function name into a full `kind: "resolutions"` query with `includeControls: true`. In addition to captured lines and `resolutionSources`, the reply includes deduplicated `resolutionFunctionContexts`. Each context identifies a structural declaration `reference`, the returned page's `resolutionLeadIds`, its recorded operation `points`, and separate local `controls` (guards and sanitizers). API/role/facet filters select API leads through catalog labels; they do not filter the contextual points or checks. API-only functions can have empty point/control lists and still return captured source. Multiple declaration candidates remain separate; this association does not identify an exact expression or establish that a reference executes.
-
-Contexts also attach existing incident Go `callContexts` or Express callback `routeContexts` when recorded. Related bodies use `callSources`/`callbackSources`, without repeating candidate bodies already in `resolutionSources`. The query does not infer a project graph for Python, Java or PHP. Inspect backend coverage and limitations when relationships are absent. Worker scope and test filters apply to context and related source after restart as well. Pagination applies to API leads; only candidates of the returned page receive contexts. Navigation, broad queries and queries without `includeControls: true` keep their existing output.
-
-Inspect the captured body, check order, branches and values before deciding whether a local check applies. A guard may protect another value or run after the operation; an empty controls list does not account for caller or middleware enforcement. Record supported, dismissed or unresolved conclusions with source evidence in the existing review workflow. A context packet is evidence to inspect, never an automatic protection, vulnerability or review-completion verdict.
-
-Selected API review contexts also retain `resolutionContexts`: all captured API facts associated with that structural declaration, independently of the selecting API/role/facet filters. This keeps constructor or other resource-identity counterevidence available when a selected method has a broad possible catalog role. For example, an in-memory constructor can coexist with a base-writer API labeled file-write. Inspect both facts and the actual receiver/operand source; co-location does not bind the constructor to that writer or prove an effective control. Context source bodies remain deduplicated. Worker scope and test filters still apply. The selected page and its receipt lead IDs keep their original meaning; query a collateral API separately before treating it as a newly selected lead. No missing facts, project edges or verdicts are synthesized.
+See [Reviewing selected API leads](semantic-map-compiler-evidence.md#reviewing-selected-api-leads).
 
 ### Call-site and argument source
 
-New inventories capture invocation syntax in Go, JS/TS, Python, Java and PHP, plus `new` construction syntax in JS/TS, Java and PHP. This also works without compiler overlays. A full query for a literal file and exact function with `includeControls: true` attaches `callSites` to the selected composition or `resolutionFunctionContexts`. `callSiteAvailability` distinguishes an older inventory without this capture from a new inventory with no matching sites. Ordinary replies, navigation, broad queries, selected API lead IDs and receipt selection retain their existing meaning. Omit the inventory ID to prepare or reuse current normalized evidence; an explicit old ID remains historical.
-
-Each site has a source-bound `id`, language, syntax `form`, full expression `source`, nullable `callee` span, `argumentCapture`, and structural `functionCandidates`. Callee and argument spans belong to the full expression's file and SHA-256; their code comes from captured UTF-8 bytes, not normalized metavariable text. Argument state is `captured` with a `span`, `empty` when the engine captured no text, or `unavailable` when no usable span was supplied. The engine's variadic capture can include delimiters, including a closing parenthesis for PHP constructors. Inspect the full expression. Do not split on commas or infer parameter positions from named arguments, spreads or empty captures. `empty` is not a resolved formal arity.
-
-These sites expose the expressions passed in the selected declaration; they do not identify its callers or bind arguments to callee parameters. Go invocation syntax can include conversions; Python class construction has invocation syntax. Several declaration candidates can contain a nested call. API facts on the same line and Go declaration references are separate evidence, not an exact-expression join. Follow substitutions, receiver construction, callee declarations and caller controls in source. No project edges, value flow, resource identity or enforcement are inferred from a captured call. Missing sites do not prove that calls or writes are absent. Worker scope, test filtering, captured history and restart behavior apply to call sites as to the other evidence.
+See [Call-site and argument source](semantic-map-compiler-evidence.md#call-site-and-argument-source).
 
 ### Static declaration and positional bindings
 
-When the pinned compiler toolchain advertises binding protocol 1, selected full function composition and API review contexts requested with `includeControls:true` also carry `callBindings`. This is available across Go, JavaScript/TypeScript, Python, Java and PHP. `bindingAvailability` lists backends that supplied the versioned evidence; an empty list distinguishes an older or unprovisioned inventory from a qualified backend with zero frames. Navigation, broad queries, primary lead identities, pagination and query receipt selection retain their existing behavior.
-
-Each record retains a source-bound ID, compiler backend, source commit, toolchain digest, captured snapshot, exact call/argument byte spans, a nullable captured target declaration, written formal spans, dispatch/receiver state, status, associations and explicit gaps. Source code and full-file hashes come from the captured input. The backend resolves a compiler symbol, element or function reflection to its declaration; a name or shared line does not select a target. API resolutions, Go declaration references and engine syntax captures remain separate evidence.
-
-`bound` means the backend identified a static project declaration, no receiver is modeled, all actuals/formals are positional with exact counts, and no gap was reported. Each association names and captures the actual and formal. A genuine zero-formal declaration can be bound with an empty association list; an empty variadic call is partial. Named, optional, defaulted, destructured, by-reference, variadic and spread forms retain source and gaps without invented positional associations. Free project functions and Java static project methods are supported targets. Other dispatch forms remain unresolved.
-
-These are static declaration associations, not proof of runtime callable identity, execution, reachability, propagated values or effective controls. Review the callee body, branches, receiver construction, caller context and compiler diagnostics. Missing frames do not prove absence. Worker scope applies to the call and target: an excluded callee loses its body, formals and associations while the local call remains explicitly unresolved. Saved inventories retain their captured facts; current mapping rebuilds older normalization versions. The existing analysis pass emits these records without another compiler run or target execution.
-
-Selected full reviews also carry `callerBindingContexts` when binding facts are available. Each incoming frame's target must match the selected captured declaration's complete source bounds and full-file hash. The packet retains that frame and its structural caller candidates, captured caller bodies and other local binding frames, even when the caller has no API points of its own. This is one incoming declaration step, not recursive reachability or inferred value flow. Follow additional caller, registry and control source explicitly. Partial argument forms retain their gaps. Worker scope and test filters apply before joining; missing caller context does not establish that no callers exist. Navigation, primary lead IDs and receipt selection are unchanged.
+See [Static declaration and positional bindings](semantic-map-compiler-evidence.md#static-declaration-and-positional-bindings).
 
 ### Following helper declarations
 
-To continue through a captured helper with no API lead, select its exact returned file and function using the existing full query with `includeControls: true`. A separate `functionContexts` list supplies the captured `source`, structural `reference`, recorded local `points` and `controls`, API `resolutionContexts`, call syntax and available local/incoming binding contexts. It can be present when primary `results` is empty and `total` is zero. API/role/facet filters and primary pagination do not filter this explicitly selected declaration context; primary results, totals, lead IDs and receipt selection retain their meaning. Already delivered composition and API review declarations are not repeated in this list.
-
-Follow an incoming caller's literal `reference.file` and `reference.function` with another exact selection to inspect the next step. Every query returns one incoming declaration step; it does not recursively infer a runtime path or propagate values. Multiple same-name declarations remain separate by source bounds. Inspect actual/formal substitutions, branches, receiver identity and missing dispatch evidence before drawing a conclusion. Only declarations captured in the saved inventory can be returned. Missing context is not evidence of no callers. Broad queries, navigation and queries without `includeControls: true` do not add helper contexts. Assigned paths, excluded paths, test filters and historical captured-source behavior apply after worker restart as well.
-
-Go API resolution records also retain the pinned backend's `lit` (named-type composite literal or allocation), `key` (written identifier key in a literal) and `decl` (declaration with a recognized parameter signature) forms. These are source/type facts, not calls or detected vulnerabilities. For example, a literal's field key does not establish that its value is checked, and a matching declaration signature does not establish runtime registration. Inspect the captured source and catalog labels. They remain distinct from `call`, `ref` and `write` in API navigation and lead identity.
+See [Following helper declarations](semantic-map-compiler-evidence.md#following-helper-declarations).
 
 ### Method declarations, receivers and diagnostics
 
-Qualified backends across Go, JS/TS, Python, Java and PHP can retain compiler-selected project methods as `method-declaration-candidate` records. Exact receiver/qualifier expressions are captured in optional `receiverSource`; implicit receivers can lack a written span. These records remain `partial`, retain `runtime-receiver-identity-unproven`, and have no complete positional associations. A class qualifier or Go method expression is not an object-value identity. Overrides, aliases, decorators, dynamically replaced attributes, ambiguous types and unsupported declarations require source review. Free-function and Java static-method complete-binding rules are unchanged.
-
-Selected full reviews can follow these candidates through `callerBindingContexts`, matching complete target source bounds and file hashes as for static declarations. Inspect the returned dispatch state, receiver expression, actuals, formals and caller source. A compiler-selected declaration candidate does not prove that the runtime receiver executes that body or that values propagate through the call.
-
-When a backend supplies diagnostic evidence, `bindingDiagnosticContexts` retains available diagnostic text for the selected language and the original project diagnostic count. Frame-local `diagnosticContext` also retains records for the call/target files. Assigned worker scope filters records while preserving the original count. Test-file diagnostics can remain relevant even when source queries exclude tests, because they affected the compiler pass. A count can exceed the returned record count. Empty local/scoped records do not remove a project-wide diagnostic gap or make a partial association complete. Earlier inventories without this metadata remain distinct from a new pass reporting zero diagnostics.
-
-Compiler-selected target declarations with no existing exact captured body are also retained as `functionSources`, using verified source bytes, complete bounds and the returned compiler name. Existing bodies are deduplicated by complete source identity, independently of display names. This permits an exact full helper/method selection even when its body has no API points or calls. It does not create POIs or primary leads. Current inventories rebuild under normalization 13; explicit historical inventories retain their original evidence.
-
-Diagnostic contexts identify affected in-scope files and retain messages for the selected file. To inspect another diagnostic file, use its literal `path` in an existing full query with `includeControls: true`; no function selector is required for diagnostic-file review. Existing inventory details retain all available in-scope diagnostic records, including unlocated records for an unbound parent. Full text remains available without repeating every unrelated project diagnostic in each function packet. This selection does not remove any project-wide confidence gap.
+See [Method declarations, receivers and diagnostics](semantic-map-compiler-evidence.md#method-declarations-receivers-and-diagnostics).
 
 ### Assignment destinations and returned values
 
-Current inventories capture plain assignments/initializers and explicit value returns across all five families, including without compiler overlays. Selected full compositions, API reviews and helper `functionContexts` with `includeControls:true` carry `valueSites`; incoming caller packets carry their own local sites. `valueSiteAvailability` distinguishes older inventories from new capture with zero matching sites. Navigation, broad/ordinary queries, API points, lead IDs and receipt lead selection keep their existing meaning. Current mapping rebuilds normalization 13; explicit historical inventories retain their original source and availability.
-
-Each site retains an ID, language, `kind` (`assignment` or `return`), captured syntax `source`, nullable `value` and `destination` spans, explicit capture `gaps`, and the innermost complete captured `functionCandidates`. Span code comes from original UTF-8 bytes and inherits the captured syntax file/hash. Destinations can be names, properties or other captured syntax; they are not classified as runtime object identities. Nested captured functions keep their own sites, while incomplete function capture can omit a nested scope. Missing metavariable spans stay unavailable instead of being reconstructed from spelling. The matcher can omit declaration prefixes such as `const` or a Java type from an initializer span; inspect the full captured function for declaration details.
-
-`callSiteIds` and `bindingIds` link a value expression only when its entire span and full-file hash equal the captured call. For example, `saved = choose(input)` can link that call to the assignment destination. In `saved = wrap(choose(input))`, only the whole `wrap(...)` result can have that direct association; a larger expression such as `choose(input) + suffix` does not receive a direct call-result link. A matching name or line is insufficient. The pinned JavaScript matcher can lower compound updates with the entire assignment as `$VALUE`; overlapping destination/value spans retain the syntax with `value:null`, explicit gaps and no direct result links. A syntax call need not have compiler bindings, and an unresolved or partial binding keeps its original status and gaps.
-
-Selected review and caller packets also carry `bindingValueContexts` when value-site capture is available. Each packet names its `bindingId`, an exact captured target `reference`, and that declaration's `valueSites`. Target matching uses the complete source bounds and full-file hash, independently of display names. Copy the reference to continue reviewing that helper without guessing a name; its source and formals remain in the original binding. Excluded targets have no packet, and a method candidate retains its dispatch/receiver gaps. This joins source evidence, not propagated values or a guaranteed runtime return.
-
-Use these sites to follow a returned declaration, examine its return expression, and compare actual/formal substitutions with subsequent assignments and receiver source. Check branches, ordering, exceptions, conversions, aliases and mutations in the captured source. The tool does not infer reaching definitions, propagate a value through identifiers, prove runtime dispatch, or decide that a check applies. Property assignments can invoke setters or magic methods rather than write storage. Compound updates, implicit/named returns and unsupported syntax can be absent; empty lists do not establish that a function has no mutations or returns. Scope, test filtering, source history and worker restarts preserve the same boundaries as other evidence.
+See [Assignment destinations and returned values](semantic-map-compiler-evidence.md#assignment-destinations-and-returned-values).

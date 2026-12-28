@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { measureDepthRun } from "../measure.mjs";
+import { nativeBindingEvidence } from "../holdout/transport.mjs";
 
 async function ownedSessionFiles(directory, threadId) {
   const found = [];
@@ -27,6 +28,7 @@ export async function collectActorUsage(accountHome, execution) {
     events: completed ? events : events.filter(event =>
       ["session_meta", "turn_context", "token_usage_record", "event_msg"].includes(event.type)),
     includeToolEvidence: completed });
-  return { ...metrics, sessionFile: files[0], cliTerminalEvents: execution.terminalEvents,
+  return { ...metrics, nativeBindings: completed ? nativeBindingEvidence(events, execution) : null,
+    sessionFile: files[0], cliTerminalEvents: execution.terminalEvents,
     status: execution.status };
 }

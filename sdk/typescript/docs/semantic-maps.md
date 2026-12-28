@@ -363,7 +363,23 @@ point labels and locations without code for point queries. The default
 `view: "full"` preserves all evidence and existing result shapes. Copy an exact
 returned function into a full query; do not guess export names. Issue map
 queries separately from large source-output commands. In code orchestration,
-emit successful `structuredContent` once and retain the full reply for errors.
+retain successful `structuredContent`, emit metadata separately from one selected
+declaration or caller packet per outer reply, and retain the full reply for
+errors. Keep source identities, full bindings, controls, values and gaps intact.
+The plugin reference provides a staged emission recipe; metadata and projections
+do not establish that the referenced source was inspected. Large selected contexts
+can be emitted as exact components with their original query receipt, declaration
+identity and component path. Such fragments leave their siblings uninspected and
+do not establish complete-record delivery. Coverage summaries
+retain limitation text at its most specific available backend level, omitting
+identical inherited copies from parent arrays. Explicit inventory details remain
+complete and unchanged.
+Saved inventories share identical per-binding diagnostic record sets internally
+and restore their full inline fields when read. Historical inline inventories
+remain readable; diagnostic messages, ordering and public query fields stay intact.
+Current preparations use a new cache identity so older processes do not discover
+the new storage format through their existing cache. Saved inventory IDs remain
+historical and are not rewritten.
 Navigation aids selection; inspect full evidence and source before deciding.
 
 Filter points by `role`, `facet`, exact `api`, literal

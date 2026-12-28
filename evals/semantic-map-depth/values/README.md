@@ -57,6 +57,10 @@ The reusable helpers live here, outside generated build output:
 - `collect.mjs` exports `collectActorUsage(accountHome, execution)` using only the
   named actor's owned session and execution window. Failed actors retain costs
   without task/tool content inspection. Missing counters remain unknown.
+  Completed actors also retain `nativeBindings`: complete model-visible query
+  packets, full/projection frame observations and outer-output truncation counts.
+  These remain separate from direct MCP execution and from semantic assessment;
+  failed actors leave this field `null`.
 - `validation.mjs` checks review and assessment record sets against the frozen
   cases and obligations, and verifies citations against captured source. It
   reports citation integrity separately from answer completeness and leaves

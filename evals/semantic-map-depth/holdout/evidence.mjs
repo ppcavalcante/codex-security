@@ -26,8 +26,11 @@ export function queryReplies(output) {
       value.queryReceipt.id.trim().length > 0 &&
       value.queryReceipt.inventoryId === value.inventoryId &&
       Array.isArray(value.results)
-    )
-      found.set(value.queryReceipt.id, value);
+    ) {
+      // Metadata and declaration packets can share a query ID. Preserve each
+      // distinct packet instead of letting a later projection erase evidence.
+      found.set(value.queryReceipt.id + ":" + hash(JSON.stringify(value)), value);
+    }
     for (const key of ["structuredContent", "structured_content", "content"])
       if (value[key] !== undefined) pending.push(value[key]);
     if (

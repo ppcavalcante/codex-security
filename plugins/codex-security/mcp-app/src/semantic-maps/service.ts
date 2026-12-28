@@ -17,6 +17,7 @@ import {
 } from "./value-syntax.js";
 import { semanticMapPointCounts } from "./coverage.js";
 import { privateDirectory, privateFile } from "./storage.js";
+import { parseInventory, serializeInventory } from "./inventory-storage.js";
 import { inventorySeeds, queryInventory } from "./query.js";
 import {
   resolveBindings,
@@ -226,8 +227,9 @@ export class SemanticMaps {
     });
     const key = sha256(
       JSON.stringify({
-        // Rebuild older normalized inventories without changing saved evidence.
-        normalization: 13,
+        // Isolate shared-diagnostic storage from caches read by older processes.
+        // Explicit historical inventories remain readable without rewriting them.
+        normalization: 14,
         target,
         selection,
         binding: this.binding,
@@ -929,7 +931,10 @@ export class SemanticMaps {
           }
         : {}),
     };
-    await privateFile(join(root, "inventory.tmp"), JSON.stringify(inventory));
+    await privateFile(
+      join(root, "inventory.tmp"),
+      serializeInventory(inventory),
+    );
     await rename(join(root, "inventory.tmp"), join(root, "inventory.json"));
     return {
       ...this.summary(inventory),
@@ -995,12 +1000,12 @@ export class SemanticMaps {
       )
     )
       throw new Error("Invalid semantic inventory ID.");
-    const inventory = JSON.parse(
+    const inventory = parseInventory(
       await readFile(
         join(this.stateRoot, "semantic-maps", id, "inventory.json"),
         "utf8",
       ),
-    ) as Inventory;
+    );
     if (
       inventory.schemaVersion !== 1 ||
       inventory.id !== id ||

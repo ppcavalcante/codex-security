@@ -42,6 +42,9 @@ const { normalizePoints } = await importSource(
   syntaxBundle,
 );
 const { loadMapBundle } = await importSource("src/semantic-maps/artifact.ts");
+const { serializeInventory } = await importSource(
+  "src/semantic-maps/inventory-storage.ts",
+);
 const { findEngine } = await importSource("src/semantic-maps/engine.ts");
 const { compilerToolchain } = await importSource(
   "src/semantic-maps/compiler.ts",
@@ -984,7 +987,37 @@ test("selected JS function queries retain captured source across edits, worker s
       records: bindingDiagnostics,
     },
   ];
-  await writeFile(inventoryPath, JSON.stringify(persisted));
+  persisted.callBindings = [
+    {
+      schemaVersion: 1,
+      id: "synthetic-binding",
+      language: "javascript",
+      backend: "synthetic",
+      provenance: { snapshot: persisted.snapshot },
+      dispatch: "unresolved",
+      receiver: "unresolved",
+      status: "unresolved",
+      call: { file: "handler.js", startLine: 3, endLine: 3 },
+      arguments: [],
+      target: null,
+      bindings: [],
+      gaps: ["callee-declaration-unresolved"],
+      functionCandidates: [
+        {
+          file: "handler.js",
+          function: "exports.handle",
+          functionLine: 1,
+          functionColumn: 18,
+          test: false,
+        },
+      ],
+      diagnosticContext: {
+        projectDiagnosticCount: 3,
+        records: [bindingDiagnostics[0]],
+      },
+    },
+  ];
+  await writeFile(inventoryPath, serializeInventory(persisted));
   const options = {
     kind: "source-sink" as const,
     path: "handler.js",
@@ -998,6 +1031,10 @@ test("selected JS function queries retain captured source across edits, worker s
     function: "exports.handle",
   };
   const helper = await service.query(repo, built.inventoryId, helperQuery);
+  assert.deepEqual(
+    helper.functionContexts[0].callBindings[0].diagnosticContext,
+    persisted.callBindings[0].diagnosticContext,
+  );
   assert.deepEqual(helper.bindingDiagnosticContexts[0].records, [
     bindingDiagnostics[0],
   ]);

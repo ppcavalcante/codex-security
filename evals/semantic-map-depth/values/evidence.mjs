@@ -2,7 +2,8 @@ import { queryReplies } from "../holdout/evidence.mjs";
 
 /** Observed returned syntax records, never inferred from requests or model prose. */
 export function observedValueEvidence(outputs) {
-  const replies = new Map(outputs.flatMap(queryReplies).map(reply => [reply.queryReceipt.id, reply]));
+  // Several declarations, followed by metadata, can share one query receipt.
+  const replies = new Map(outputs.flatMap(queryReplies).map(reply => [JSON.stringify(reply), reply]));
   const sites = new Map(), bindings = new Set();
   let contextsWithValueFields = 0;
   for (const reply of replies.values()) {
@@ -30,7 +31,7 @@ export function observedValueEvidence(outputs) {
   const rows = [...sites.values()].map(({ site, queryReceiptIds }) => ({ ...site,
     queryReceiptIds: [...queryReceiptIds] }));
   const languages = [...new Set(rows.map(site => site.language))].sort();
-  return { observedQueries: replies.size, contextsWithValueFields,
+  return { observedQueries: new Set([...replies.values()].map(reply => reply.queryReceipt.id)).size, contextsWithValueFields,
     distinctSiteObservations: rows.length, uniqueSiteIds: new Set(rows.map(site => site.id)).size,
     bindingValueContexts: bindings.size, languages,
     byLanguage: Object.fromEntries(languages.map(language => [language, {

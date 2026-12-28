@@ -24,6 +24,21 @@ test("submitted args, model counts and truncated previews are not site delivery"
   assert.equal(summary.uniqueSiteIds, 0);
 });
 
+for (const language of ["go", "javascript", "python", "java", "php"]) {
+  test(`${language}: staged declarations and later metadata preserve all observed value sites`, () => {
+    const receipt = { inventoryId: "i", results: [], queryReceipt: {
+      documentType: "codex-security.semantic-map-query", id: "q", inventoryId: "i" } };
+    const site = (id) => ({ id, language, kind: "return",
+      source: { file: `${language}/${id}`, fileSha256: "captured" }, gaps: [] });
+    const first = { ...receipt, functionContexts: [{ valueSites: [site("first")] }] };
+    const second = { ...receipt, results: [{ valueSites: [site("second")] }] };
+    const result = observedValueEvidence([first, second, first, receipt]);
+    assert.equal(result.observedQueries, 1);
+    assert.equal(result.uniqueSiteIds, 2);
+    assert.equal(result.contextsWithValueFields, 2);
+  });
+}
+
 test("capture metadata preserves unknown values and survives later projections", async () => {
   const { observedCaptureEvidence } = await import("./evidence.mjs");
   const capture = { file: "source/java/Example.java", fileSha256: "captured", language: "java",
